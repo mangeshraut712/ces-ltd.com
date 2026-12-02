@@ -66,6 +66,7 @@
     "vitest": "^5.1.1"
   },
   "overrides": {
+    "ws": "^8.23.0",
     "use-sync-external-store": "^1.6.0",
     "camera-controls": "2.7.3",
     "@react-three/drei": {
