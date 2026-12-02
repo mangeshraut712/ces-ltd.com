@@ -72,7 +72,6 @@
     "@react-three/drei": {
       "camera-controls": "2.7.3"
     },
-    "postcss": "8.5.23",
-    "ws@^8.0.0": "8.21.0"
+    "postcss": "8.5.23"
   }
 }
