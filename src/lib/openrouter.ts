@@ -59,6 +59,8 @@ interface CacheEntry {
 const inMemoryCache = new Map<string, CacheEntry>();
 const MAX_RETRIES = 3;
 const RETRY_BASE_DELAY_MS = 400;
+// A provider Retry-After of minutes must not hold a chat request open until the function times out.
+const MAX_RETRY_DELAY_MS = 5000;
 
 function isUsableKey(key: string) {
   const normalized = key.trim().toLowerCase();
@@ -94,7 +96,7 @@ function getRetryDelay(response?: Response, attempt?: number) {
   if (retryAfterHeader) {
     const retryAfterSeconds = Number(retryAfterHeader);
     if (!Number.isNaN(retryAfterSeconds) && retryAfterSeconds > 0) {
-      return retryAfterSeconds * 1000;
+      return Math.min(retryAfterSeconds * 1000, MAX_RETRY_DELAY_MS);
     }
   }
 
@@ -290,12 +292,23 @@ const candidateModels = Array.from(
           return result;
         }
 
+        // Read the body once: response.json() consumes it, so a text() fallback would throw
+        // "Body is unusable" and a non-retryable 4xx with an HTML body would be retried as a network error.
         let errorDetail = '';
         try {
-          const body = await response.json();
-          errorDetail = body?.error?.message ?? body?.error ?? '';
+          const raw = await response.text();
+          errorDetail = raw.slice(0, 300);
+          try {
+            const body = JSON.parse(raw);
+            const detail = body?.error?.message ?? body?.error;
+            if (typeof detail === 'string' && detail) {
+              errorDetail = detail;
+            }
+          } catch {
+            // not JSON: keep the raw text
+          }
         } catch {
-          errorDetail = await response.text();
+          errorDetail = '';
         }
 
         const shouldAttemptRetry = shouldRetry({ attempt, response });
