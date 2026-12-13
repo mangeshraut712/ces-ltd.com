@@ -2,12 +2,14 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const store = new Map<string, unknown>();
+const recordTtl = vi.fn();
 const callOpenRouterChat = vi.fn();
 
 vi.mock('@/lib/redisClient', () => ({
   hasRedis: () => true,
   redisGet: async (key: string) => store.get(key) ?? null,
-  redisSet: async (key: string, value: unknown) => {
+  redisSet: async (key: string, value: unknown, ttlMs?: number) => {
+    recordTtl(ttlMs);
     store.set(key, value);
   },
 }));
@@ -27,6 +29,7 @@ const turns = (...texts: string[]) => JSON.stringify({ messages: texts.map(conte
 describe('POST /api/chat', () => {
   beforeEach(() => {
     store.clear();
+    recordTtl.mockClear();
     callOpenRouterChat.mockReset();
     callOpenRouterChat.mockImplementation(async ({ messages }: { messages: Array<{ content: string }> }) => ({
       ok: true,
@@ -50,6 +53,7 @@ describe('POST /api/chat', () => {
     await chat(turns('What is CES BLUE?'));
     const again = await (await chat(turns('what is ces blue?'))).json();
     expect(again.source).toBe('cache');
+    expect(recordTtl).toHaveBeenCalledExactlyOnceWith(Number(process.env.CHAT_CACHE_TTL_MS ?? 600_000));
     expect(callOpenRouterChat).toHaveBeenCalledTimes(1);
   });
 
