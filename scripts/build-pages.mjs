@@ -35,11 +35,11 @@ function run(command, args) {
 }
 
 async function stashApiRoutes() {
+  // A killed previous build may have left the only source copy here. Recover
+  // it before starting again; never delete a stash to make room for a new one.
+  await restoreApiRoutes();
   if (!existsSync(apiDir)) {
     return false;
-  }
-  if (existsSync(stashDir)) {
-    await rm(stashDir, { recursive: true, force: true });
   }
   await rename(apiDir, stashDir);
   return true;
@@ -50,7 +50,10 @@ async function restoreApiRoutes() {
     return;
   }
   if (existsSync(apiDir)) {
-    await rm(apiDir, { recursive: true, force: true });
+    throw new Error(
+      'API source conflict: both src/app/api and .api-routes-stash exist. '
+      + 'Both copies were preserved; reconcile them before building again.',
+    );
   }
   await rename(stashDir, apiDir);
 }
