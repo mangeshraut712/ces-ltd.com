@@ -41,11 +41,11 @@ export function hydrateCacheFromStorage(lang: string) {
   if (!isBrowser) {
     return;
   }
-  const serialized = localStorage.getItem(`${STORAGE_PREFIX}${lang}`);
-  if (!serialized) {
-    return;
-  }
   try {
+    const serialized = localStorage.getItem(`${STORAGE_PREFIX}${lang}`);
+    if (!serialized) {
+      return;
+    }
     const parsed = JSON.parse(serialized) as Record<string, string>;
     setCachedTranslations(lang, parsed);
   } catch (error) {
@@ -56,6 +56,10 @@ export function hydrateCacheFromStorage(lang: string) {
 export function clearLanguageCache(lang: string) {
   cache.delete(lang);
   if (isBrowser) {
-    localStorage.removeItem(`${STORAGE_PREFIX}${lang}`);
+    try {
+      localStorage.removeItem(`${STORAGE_PREFIX}${lang}`);
+    } catch (error) {
+      console.warn('Failed to clear persisted translation cache', error);
+    }
   }
 }

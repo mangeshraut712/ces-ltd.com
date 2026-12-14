@@ -1,0 +1,43 @@
+import { createElement } from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+import TranslationProvider from '@/context/TranslationProvider';
+import { clearLanguageCache, setCachedTranslation } from '@/i18n/cache';
+import { changeLanguage, getI18nInstance } from '@/i18n/config';
+import { clearTranslationRegistry, registerTranslationKey } from '@/i18n/registry';
+import LanguageSwitcher from './LanguageSwitcher';
+
+beforeEach(async () => {
+  localStorage.clear();
+  clearLanguageCache('fr');
+  clearTranslationRegistry();
+  await changeLanguage('en');
+  getI18nInstance().removeResourceBundle('fr', 'translation');
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it('switches language using memory translations when persistent storage is blocked', async () => {
+  registerTranslationKey('greeting', 'Hello');
+  setCachedTranslation('fr', 'greeting', 'Bonjour');
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new DOMException('Storage access denied', 'SecurityError');
+  });
+
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
+  const select = screen.getByRole('combobox') as HTMLSelectElement;
+  fireEvent.change(select, { target: { value: 'fr' } });
+
+  await waitFor(() => expect(select.value).toBe('fr'));
+  expect(select.disabled).toBe(false);
+  expect(getI18nInstance().t('greeting')).toBe('Bonjour');
+  expect(fetchMock).not.toHaveBeenCalled();
+});
