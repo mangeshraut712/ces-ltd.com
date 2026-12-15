@@ -5,7 +5,7 @@
 <div align="center">
 
 ![CES Pro](https://img.shields.io/badge/CES%20Pro-blue?style=for-the-badge&logo=react&logoColor=white)
-![Next.js](https://img.shields.io/badge/Next.js-16.0.1-black?style=for-the-badge&logo=next.js&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16.4.6-black?style=for-the-badge&logo=next.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2.0-61DAFB?style=for-the-badge&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.0-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Three.js](https://img.shields.io/badge/Three.js-R181-black?style=for-the-badge&logo=three.js&logoColor=white)
@@ -83,7 +83,7 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 ### **Core Platform**
 ```json
 {
-  "Framework": "Next.js 16.0.1 (App Router)",
+  "Framework": "Next.js 16.4.6 (App Router)",
   "Runtime": "React 19.2.0 (Concurrent Features)",
   "Language": "TypeScript 5.0 (Strict Mode)",
   "Build Tool": "Turbopack + SWC",
@@ -97,7 +97,7 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 - **Custom ML Algorithms** - Energy-specific forecasting models
 
 ### **3D Graphics**
-- **Three.js R163** - Advanced 3D graphics engine
+- **Three.js R181** - Advanced 3D graphics engine
 - **React Three Fiber** - Declarative 3D rendering
 - **React Three Drei** - Production-ready 3D components
 - **GLTF/GLB Support** - Industry-standard 3D model formats
