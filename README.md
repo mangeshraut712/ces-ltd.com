@@ -167,7 +167,7 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 ## 📦 Installation & Setup
 
 ### **Prerequisites**
-- **Node.js 20+** - Latest LTS version recommended
+- **Node.js 22+** (`engines`: `>=22.0.0 <27`) with npm 10.4+
 - **npm/yarn/pnpm** - Package manager of choice
 - **Git** - Version control system
 
@@ -316,23 +316,15 @@ UPSTASH_REDIS_REST_TOKEN=your_upstash_rest_token
 # Development
 npm run dev          # Start development server
 npm run build        # Production build
+npm run build:pages  # Static GitHub Pages build (stashes src/app/api while it runs)
 npm run start        # Production server
-npm run preview      # Preview production build
 
 # Quality Assurance
 npm run lint         # ESLint checking
-npm run type-check   # TypeScript type checking
-npm run test         # Run test suite
-npm run test:watch   # Watch mode testing
-npm run test:coverage # Test coverage reporting
+npm run typecheck    # TypeScript type checking
+npm run test         # Playwright end-to-end tests
+npm run test:unit    # Vitest unit tests
 npm run test:openrouter # Smoke-test OpenRouter connectivity and model selection
-npm run analyze        # Bundle analysis and optimization
-
-# Database & Content
-npm run db:migrate   # Database migrations
-npm run content:sync # Content management sync
-npm run type-check   # TypeScript type checking
-npm run format       # Code formatting with Prettier
 ```
 
 ### **Additional Scripts**
@@ -417,7 +409,7 @@ GET  /api/blockchain/status # Blockchain network status
 
 ### **Docker Deployment**
 ```dockerfile
-FROM node:20-alpine
+FROM node:22-alpine
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production
