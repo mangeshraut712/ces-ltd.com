@@ -63,8 +63,18 @@ const CHAT_CACHE_TTL_MS = Number(process.env.CHAT_CACHE_TTL_MS ?? 10 * 60 * 1000
 const MAX_CONTEXT_MESSAGES = 12;
 
 export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const incomingMessages: ChatMessage[] = Array.isArray(body?.messages) ? body.messages : [];
+  const body = await req.json().catch(() => null);
+  // Only user/assistant turns with text content are accepted: a client must not inject its own
+  // system turns, and a non-string content would crash the cache key below.
+  const incomingMessages: ChatMessage[] = (Array.isArray(body?.messages) ? body.messages : []).filter(
+    (message: unknown): message is ChatMessage => {
+      const candidate = message as Partial<ChatMessage> | null;
+      return (
+        (candidate?.role === 'user' || candidate?.role === 'assistant') &&
+        typeof candidate.content === 'string'
+      );
+    },
+  );
 
   if (incomingMessages.length === 0) {
     return NextResponse.json(
@@ -100,9 +110,13 @@ export async function POST(req: NextRequest) {
   })) as ChatMessage[];
 
   const latestUserMessage = incomingMessages[incomingMessages.length - 1]?.content ?? '';
+  // The answer depends on the whole context window ("what about pricing?" means different things),
+  // so the cache key covers every message sent to the model, not just the last one.
   const questionCacheKey =
     hasRedis() && latestUserMessage
-      ? `chat:qa:${createHash('sha256').update(latestUserMessage.toLowerCase()).digest('hex')}`
+      ? `chat:qa:${createHash('sha256')
+          .update(JSON.stringify(trimmedMessages.map(message => [message.role, message.content.trim().toLowerCase()])))
+          .digest('hex')}`
       : null;
 
   if (questionCacheKey) {
