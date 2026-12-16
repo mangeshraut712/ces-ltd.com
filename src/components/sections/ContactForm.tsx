@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent, type SyntheticEvent } from 'react';
 
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { companyInfo, globalOffices } from '@/lib/cesData';
@@ -65,13 +65,14 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
     return { text, destination: destinationFor(region) };
   }
 
-  function checkDraft(event: MouseEvent<HTMLAnchorElement>) {
+  function checkDraft(event: SyntheticEvent<HTMLElement>) {
     const form = event.currentTarget.closest('form');
     const current = form && readInquiry(form);
-    if (current && draft && current.text === draft.text && current.destination === draft.destination && form.checkValidity()) return;
+    if (current && draft && current.text === draft.text && current.destination === draft.destination && form.checkValidity()) return true;
     event.preventDefault();
     setDraft(null);
     setStale(true);
+    return false;
   }
 
   function prepareDraft(event: FormEvent<HTMLFormElement>) {
@@ -217,7 +218,12 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
                       readOnly
                       rows={6}
                       className="mt-2 w-full rounded-md border border-slate-300 p-3"
-                      onFocus={event => event.target.select()}
+                      onFocus={event => {
+                        if (checkDraft(event)) event.currentTarget.select();
+                      }}
+                      onCopy={checkDraft}
+                      onContextMenu={checkDraft}
+                      onDragStart={checkDraft}
                       value={draft.manualBody}
                     />
                   </label>
