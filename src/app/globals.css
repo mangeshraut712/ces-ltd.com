@@ -52,3 +52,16 @@ body {
   min-height: 100vh;
   overflow-x: hidden;
 }
+
+section[id] {
+  scroll-margin-top: 6rem;
+}
+
+button:enabled, summary {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}

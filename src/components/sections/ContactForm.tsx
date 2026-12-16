@@ -1,6 +1,6 @@
 'use client';
 
-import { type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent, type SyntheticEvent } from 'react';
 
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { companyInfo, globalOffices } from '@/lib/cesData';
@@ -50,7 +50,57 @@ const socialIconMap: Record<string, SocialIconConfig> = {
 export default function ContactForm({ contactForm, setContactForm, contactStatus, contactError, onSubmit }: ContactFormProps) {
   const { t } = useAppTranslation();
 
+  // The static export has no contact API. Prepare a draft for the visitor to review.
+  const staticSite = process.env.NEXT_PUBLIC_BASE_PATH === '/ces-ltd.com';
+  const destinationFor = (region: string) => globalOffices.find(office => office.country === region && office.email)?.email ?? globalOffices[0]?.email ?? "info@ces-ltd.com";
+  const [stale, setStale] = useState(false);
+  const [draft, setDraft] = useState<{ text: string; href: string; destination: string; manualBody?: string } | null>(null);
+
+  function readInquiry(form: HTMLFormElement) {
+    const fields = new FormData(form);
+    const region = String(fields.get('region') ?? '');
+    const text = [
+      fields.get('message'), '', fields.get('name'), fields.get('company'), fields.get('email'), region,
+    ].join('\n');
+    return { text, destination: destinationFor(region) };
+  }
+
+  function checkDraft(event: SyntheticEvent<HTMLElement>) {
+    const form = event.currentTarget.closest('form');
+    const current = form && readInquiry(form);
+    if (current && draft && current.text === draft.text && current.destination === draft.destination && form.checkValidity()) return true;
+    event.preventDefault();
+    setDraft(null);
+    setStale(true);
+    return false;
+  }
+
+  function prepareDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!event.currentTarget.reportValidity()) return;
+    setStale(false);
+    const { text, destination } = readInquiry(event.currentTarget);
+    const recipient = `mailto:${destination}?subject=CES%20project%20inquiry`;
+    // Bound the encoded URL, including multibyte characters. Preserve long drafts for manual copying.
+    const limit = 1800;
+    if (text.length <= limit) {
+      const params = new URLSearchParams({ body: text }).toString().replaceAll('+', '%20');
+      const href = `${recipient}&${params}`;
+      if (href.length <= limit) {
+        setDraft({ text, destination, href });
+        return;
+      }
+    }
+    setDraft({ text, destination, href: recipient, manualBody: text });
+  }
+
+  // On Pages the browser owns the fields, including silent autofill. Server forms
+  // remain controlled so the existing submit handler can clear them on success.
+  const fieldValue = (value: string) => staticSite ? { defaultValue: value } : { value };
+
   const handleContactChange = (field: keyof ContactFormState) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setDraft(null);
+    setStale(false);
     setContactForm(prev => ({
       ...prev,
       [field]: event.target.value,
@@ -74,7 +124,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={staticSite ? prepareDraft : onSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="contact-name" className="block text-sm font-medium text-slate-700">
@@ -83,7 +133,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             <input
               id="contact-name"
               required
-              value={contactForm.name}
+              name="name" {...fieldValue(contactForm.name)}
               onChange={handleContactChange('name')}
               placeholder={t('contact.form.namePlaceholder', 'Jordan Lee')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -97,7 +147,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
               id="contact-email"
               type="email"
               required
-              value={contactForm.email}
+              name="email" {...fieldValue(contactForm.email)}
               onChange={handleContactChange('email')}
               placeholder={t('contact.form.emailPlaceholder', 'you@company.com')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -112,7 +162,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             </label>
             <input
               id="contact-company"
-              value={contactForm.company}
+              name="company" {...fieldValue(contactForm.company)}
               onChange={handleContactChange('company')}
               placeholder={t('contact.form.companyPlaceholder', 'CES Partner')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -124,7 +174,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             </label>
             <select
               id="contact-region"
-              value={contactForm.region}
+              name="region" {...fieldValue(contactForm.region)}
               onChange={handleContactChange('region')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
@@ -145,7 +195,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             id="contact-message"
             required
             rows={4}
-            value={contactForm.message}
+            name="message" {...fieldValue(contactForm.message)}
             onChange={handleContactChange('message')}
             placeholder={t('contact.form.messagePlaceholder', 'Describe your initiative, timelines, and what success looks like.')}
             className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -153,17 +203,58 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
         </div>
 
 
-        <button
-          type="submit"
-          disabled={contactStatus === 'submitting'}
-          className="inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-70"
-        >
-          {contactStatus === 'submitting'
-            ? t('contact.form.status.sending', 'Sending...')
-            : contactStatus === 'success'
-              ? t('contact.form.status.success', 'Submitted')
-              : t('contact.form.submit', 'Send message')}
-        </button>
+        {staticSite ? (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">
+              {t('contact.form.staticNote', 'Review your draft in your email app before sending it to')} {draft?.destination ?? destinationFor(contactForm.region)}.
+            </p>
+            {stale && <p role="alert">{t('contact.form.stale', 'Your details changed. Review the fields and prepare a new draft.')}</p>}
+            {draft ? (
+              <div className="space-y-3" aria-live="polite">
+                {draft.manualBody && (
+                  <label className="block text-sm font-medium text-slate-700">
+                    {t('contact.form.longDraft', 'This draft is too long for an email link. Copy the full text below and paste it into your email app.')}
+                    <textarea
+                      readOnly
+                      rows={6}
+                      className="mt-2 w-full rounded-md border border-slate-300 p-3"
+                      onFocus={event => {
+                        if (checkDraft(event)) event.currentTarget.select();
+                      }}
+                      onCopy={checkDraft}
+                      onCut={checkDraft}
+                      onContextMenu={checkDraft}
+                      onDragStart={checkDraft}
+                      value={draft.manualBody}
+                    />
+                  </label>
+                )}
+                <a className="inline-flex rounded-md bg-blue-950 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-900"
+                  href={draft.href} onClick={checkDraft} onAuxClick={checkDraft} onContextMenu={checkDraft}>
+                  {draft.manualBody
+                    ? t('contact.form.openApp', 'Open email app')
+                    : t('contact.form.staticDraft', 'Open email draft')}
+                </a>
+              </div>
+            ) : (
+              <button type="submit" className="rounded-md bg-blue-950 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-900">
+                {t('contact.form.prepare', 'Prepare email draft')}
+              </button>
+            )}
+          </div>
+        ) : (
+          <button
+            type="submit"
+            disabled={contactStatus === 'submitting'}
+            className="inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-70"
+          >
+            {contactStatus === 'submitting'
+              ? t('contact.form.status.sending', 'Sending...')
+              : contactStatus === 'success'
+                ? t('contact.form.status.success', 'Submitted')
+                : t('contact.form.submit', 'Send message')}
+          </button>
+        )}
         {contactStatus === 'error' && contactError ? (
           <p role="alert" className="text-sm text-red-600">
             {contactError}

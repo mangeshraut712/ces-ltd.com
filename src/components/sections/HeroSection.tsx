@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { FiArrowDown, FiArrowUpRight, FiPlus } from 'react-icons/fi';
+import EnergyGrid from './EnergyGrid';
 import { businessLines } from '@/lib/cesData';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 
@@ -40,117 +41,83 @@ export const heroHighlights = [
 export default function HeroSection() {
   const { t } = useAppTranslation();
   const businessHighlights = businessLines.filter(line => line.adoptionRate).slice(0, 3);
-  const utilityPillars = ['Safety', 'Quality', 'Efficiency'];
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-900 to-slate-800 px-6 py-16 text-white shadow-xl sm:px-10 lg:px-16">
-      <div className="grid gap-12 lg:grid-cols-[1.1fr,0.9fr] lg:items-center">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1 text-[11px] font-semibold tracking-[0.3em] text-blue-100 uppercase">
-            {t('hero.tagline', 'ANALYZE. SIMPLIFY. IMPLEMENT.')}
-          </span>
-          <h1 className="mt-6 text-4xl font-bold leading-tight sm:text-5xl">
-            {t('hero.title', 'Customized Energy Solutions for a Transparent, Efficient Future')}
-          </h1>
-          <p className="mt-6 text-lg text-blue-100 sm:text-xl">
-            {t(
-              'hero.description',
-              'Since 1998, CES Ltd. has partnered with market operators, retailers, and innovators to analyze complex energy landscapes, simplify decision-making, and implement scaled solutions across the globe.',
-            )}
-          </p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <Link
-              href="#solutions"
-              className="inline-flex items-center rounded-full bg-white px-5 py-2 text-sm font-semibold text-slate-900 shadow-sm hover:bg-blue-50"
-            >
-              {t('hero.ctaPrimary', 'View Solutions')}
-            </Link>
-            <Link
-              href="#contact"
-              className="inline-flex items-center rounded-full border border-white/40 px-5 py-2 text-sm font-semibold text-white hover:bg-white/10"
-            >
-              {t('hero.ctaSecondary', 'Talk to an Expert')}
-            </Link>
-          </div>
-        </div>
-        <div className="rounded-2xl border border-white/20 bg-white/10 p-6 backdrop-blur">
-          <h3 className="text-lg font-semibold text-white">{t('hero.pillars.title', 'Innovation Pillars')}</h3>
-          <p className="mt-2 text-sm text-blue-100">
-            {t(
-              'hero.pillars.description',
-              'CES delivers comprehensive energy solutions through market intelligence, regulatory expertise, and emerging technologies.',
-            )}
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-blue-200">
-            {utilityPillars.map(pillar => (
-              <span key={pillar} className="rounded-full border border-white/20 px-3 py-1 text-blue-50">
-                {t(`hero.utilityPillars.${pillar.toLowerCase()}`, pillar)}
-              </span>
-            ))}
-          </div>
-          <ul className="mt-6 space-y-4 text-sm text-blue-50">
-            {heroHighlights.map((highlight, index) => (
-              <li key={highlight.title} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-black/10 p-4">
-                <span className="text-2xl" aria-hidden>
-                  {t(`hero.highlights.${index}.icon`, highlight.icon)}
-                </span>
-                <div>
-                  <p className="text-base font-semibold text-white">
-                    {t(`hero.highlights.${index}.title`, highlight.title)}
-                  </p>
-                  <p className="mt-1 text-blue-100">
-                    {t(`hero.highlights.${index}.description`, highlight.description)}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      {businessHighlights.length > 0 && (
-        <div className="mt-12 rounded-3xl border border-white/10 bg-black/30 p-6">
-          <div className="flex flex-col gap-2 text-blue-100 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm font-semibold uppercase tracking-[0.3em] text-blue-200">
-              {t('hero.business.title', 'Operational Impact')}
+    <>
+      <section className="overflow-hidden bg-[radial-gradient(ellipse_at_78%_40%,#1165a1,#092f5b_46%,#061d3d_85%)] text-white">
+        <div className="mx-auto grid max-w-7xl gap-5 px-5 pt-10 pb-6 sm:px-6 sm:py-14 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:px-8 lg:py-16">
+          <div>
+            <p className="flex items-center gap-3 text-[11px] font-bold tracking-[.19em] text-cyan-100 uppercase sm:text-xs">
+              <span className="h-0.5 w-9 bg-amber-300" />
+              {t('hero.tagline', 'ANALYZE. SIMPLIFY. IMPLEMENT.')}
             </p>
-            <p className="text-sm text-blue-100">
+            <h1 className="mt-5 text-[clamp(2.1rem,4.25vw,3.9rem)] leading-[1.065] font-semibold tracking-[-.048em] text-balance">
+              {t('hero.title', 'Customized Energy Solutions for a Transparent, Efficient Future')}
+            </h1>
+            <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-blue-100 sm:text-lg">
+              {t('hero.description', 'Since 1998, CES Ltd. has partnered with market operators, retailers, and innovators to analyze complex energy landscapes, simplify decision-making, and implement scaled solutions across the globe.')}
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3 text-sm font-semibold">
+              <a href="#solutions" className="flex items-center gap-2 rounded-md bg-amber-300 px-4 py-3 text-blue-950 hover:bg-amber-200 sm:px-6">
+                {t('hero.ctaPrimary', 'View Solutions')} <FiArrowDown aria-hidden />
+              </a>
+              <a href="#contact" className="flex items-center gap-2 rounded-md border border-white/50 px-4 py-3 hover:bg-white/10 sm:px-6">
+                {t('hero.ctaSecondary', 'Talk to an Expert')} <FiArrowUpRight aria-hidden />
+              </a>
+            </div>
+          </div>
+          <div className="mx-auto w-full max-w-[420px] lg:max-w-none"><EnergyGrid /></div>
+        </div>
+      </section>
+      <section className="border-b border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-7xl gap-5 px-5 py-8 sm:grid-cols-3 lg:grid-cols-4 lg:px-8">
+          <div className="sm:col-span-3 lg:col-span-1">
+            <h2 className="text-xl font-semibold text-blue-950">{t('hero.business.title', 'Operational Impact')}</h2>
+            <p className="mt-2 text-sm text-slate-600">
               {t('hero.business.subtitle', 'Measured adoption across demand, renewable, and market intelligence programs.')}
             </p>
           </div>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {businessHighlights.map(highlight => {
-              const adoptionRate = highlight.adoptionRate ?? 0;
-              const progressWidth = Math.min(adoptionRate, 120);
-              const normalizedWidth = `${(progressWidth / 120) * 100}%`;
-
-              return (
-                <div key={highlight.id} className="rounded-2xl border border-white/10 bg-white/5 p-5 shadow-inner">
-                  <p className="text-sm uppercase tracking-[0.3em] text-blue-200">
-                    {t(`hero.business.${highlight.id}.category`, highlight.category)}
-                  </p>
-                  <div className="mt-3 flex items-baseline gap-2 text-white">
-                    <p className="text-3xl font-semibold">{highlight.adoptionRate ? `${highlight.adoptionRate}%` : '2025'}</p>
-                    <span className="text-xs uppercase tracking-[0.3em] text-blue-200">
-                      {t('hero.business.metricLabel', 'Adoption')}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm text-blue-100">
-                    {t(`hero.business.${highlight.id}.description`, highlight.description)}
-                  </p>
-                  {highlight.adoptionRate && (
-                    <div className="mt-4 h-2 w-full rounded-full bg-white/10">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-blue-400 via-cyan-300 to-emerald-300"
-                        style={{ width: normalizedWidth }}
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+          {businessHighlights.map(item => (
+            <div key={item.id} className="border-l-2 border-cyan-500 pl-5">
+              <p className="text-sm font-semibold text-blue-950">{t(`hero.business.${item.id}.category`, item.category)}</p>
+              <div className="my-1 flex items-baseline gap-2">
+                <span className="text-3xl font-semibold tracking-tight text-sky-800">{item.adoptionRate}%</span>
+                <span className="text-xs font-medium text-slate-600">{item.year} {item.forecast ? t('hero.business.forecast', 'forecast') : t('hero.business.metricLabel', 'Adoption')}</span>
+              </div>
+              <p className="text-sm text-slate-600">{t(`hero.business.${item.id}.description`, item.description)}</p>
+            </div>
+          ))}
         </div>
-      )}
+      </section>
+    </>
+  );
+}
+
+export function InnovationPillars() {
+  const { t } = useAppTranslation();
+  return (
+    <section className="mt-16 grid gap-8 border-y border-slate-200 py-12 lg:grid-cols-[1fr_1.5fr]">
+      <div>
+        <h2 className="text-3xl font-bold text-slate-900">{t('hero.pillars.title', 'Innovation Pillars')}</h2>
+        <p className="mt-3 leading-relaxed text-slate-600">{t('hero.pillars.description', 'CES delivers comprehensive energy solutions through market intelligence, regulatory expertise, and emerging technologies.')}</p>
+        <div className="mt-6 flex flex-wrap gap-4 text-xs font-semibold tracking-widest text-sky-800 uppercase">
+          {['Safety', 'Quality', 'Efficiency'].map(pillar => (
+            <span key={pillar}>{t(`hero.utilityPillars.${pillar.toLowerCase()}`, pillar)}</span>
+          ))}
+        </div>
+      </div>
+      <div className="divide-y divide-slate-200">
+        {heroHighlights.map((highlight,index) => (
+          <details key={highlight.title} className="group py-4">
+            <summary className="flex cursor-pointer items-center gap-4 font-semibold text-blue-950">
+              <span className="text-sm font-normal text-sky-700">0{index+1}</span>
+              {t(`hero.highlights.${index}.title`, highlight.title)}
+              <FiPlus aria-hidden className="ml-auto shrink-0 group-open:rotate-45" />
+            </summary>
+            <p className="mt-2 pl-8 text-sm leading-relaxed text-slate-600">{t(`hero.highlights.${index}.description`, highlight.description)}</p>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }
