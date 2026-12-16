@@ -37,6 +37,7 @@ export default function AIChatbot() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const handleSendMessage = async (overrideText?: string) => {
+    if (isTyping) return;
     const messageText = overrideText ?? inputValue;
     if (typeof messageText !== 'string' || !messageText.trim()) {
       return;
@@ -116,6 +117,7 @@ export default function AIChatbot() {
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSendMessage();
@@ -302,6 +304,7 @@ export default function AIChatbot() {
                 <motion.button
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
+                  disabled={isTyping || !inputValue.trim()}
                   onClick={() => {
                     void handleSendMessage();
                   }}
