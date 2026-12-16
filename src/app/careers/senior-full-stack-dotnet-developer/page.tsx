@@ -298,9 +298,9 @@ export default function SeniorFullStackDeveloperPage() {
               <p className="mb-6 text-blue-100">
                 Join our team and help shape the future of energy markets.
               </p>
-              <button className="w-full bg-white text-blue-600 py-3 px-6 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
-                Apply Now
-              </button>
+              <a href="https://ces-ltd.com/careers/" target="_blank" rel="noopener noreferrer" className="block text-center w-full bg-white text-blue-600 py-3 px-6 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
+                View official openings
+              </a>
             </div>
 
             {/* Job Details */}
@@ -356,12 +356,12 @@ export default function SeniorFullStackDeveloperPage() {
             <div className="bg-white rounded-lg shadow-sm border p-6">
               <h3 className="text-lg font-semibold text-slate-900 mb-4">Share This Job</h3>
               <div className="flex space-x-3">
-                <button className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
+                <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fces-ltd.com%2Fcareers%2F" target="_blank" rel="noopener noreferrer" className="flex-1 text-center bg-blue-600 text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
                   LinkedIn
-                </button>
-                <button className="flex-1 border border-slate-300 text-slate-700 py-2 px-4 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors">
+                </a>
+                <a href="mailto:?subject=CES%20career%20opportunities&amp;body=https%3A%2F%2Fces-ltd.com%2Fcareers%2F" className="flex-1 text-center border border-slate-300 text-slate-700 py-2 px-4 rounded-lg text-sm font-medium hover:bg-slate-50 transition-colors">
                   Email
-                </button>
+                </a>
               </div>
             </div>
           </div>

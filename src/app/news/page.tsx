@@ -462,9 +462,9 @@ export default function NewsPage() {
               </h3>
               <div className="flex items-center justify-between text-sm text-slate-500">
                 <span>{item.date}</span>
-                <button className="text-blue-600 hover:text-blue-700 font-medium">
-                  Read More →
-                </button>
+                <a href={`https://ces-ltd.com/?s=${encodeURIComponent(item.title)}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-700 font-medium">
+                  Find source →
+                </a>
               </div>
             </article>
           ))}
@@ -482,16 +482,8 @@ export default function NewsPage() {
           <p className="text-blue-100 mb-6 max-w-2xl mx-auto">
             Subscribe to our newsletter to receive the latest news, insights, and updates from Customized Energy Solutions.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center max-w-md mx-auto">
-            <input
-              type="email"
-              placeholder="Enter your email"
-              className="flex-1 px-4 py-2 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-300"
-            />
-            <button className="px-6 py-2 bg-white text-blue-600 rounded-lg font-semibold hover:bg-blue-50 transition-colors">
-              Subscribe
-            </button>
-          </div>
+          <p className="text-blue-100">Newsletter signup is not available in this prototype. Visit the official CES website to subscribe.</p>
+          <a href="https://ces-ltd.com/" target="_blank" rel="noopener noreferrer" className="mt-4 inline-block rounded-lg bg-white px-6 py-2 font-semibold text-blue-600">Visit CES website</a>
         </section>
       </div>
     </div>

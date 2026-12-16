@@ -65,3 +65,8 @@ button:enabled, summary {
   outline: 3px solid #0284c7;
   outline-offset: 3px;
 }
+
+#contact button[type="submit"] { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

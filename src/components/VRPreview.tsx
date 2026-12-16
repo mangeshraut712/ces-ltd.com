@@ -81,6 +81,7 @@ export default function VRPreview() {
       </div>
 
       <Canvas
+        fallback={<p role="status" className="p-6 text-white">3D preview unavailable. The energy site includes a smart green building, solar panels, and wind turbines.</p>}
         camera={{ position: [0, 2, 8], fov: vrMode ? 90 : 75 }}
         gl={{ antialias: true, alpha: true }}
       >

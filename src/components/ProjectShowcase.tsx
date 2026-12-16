@@ -539,7 +539,7 @@ export default function ProjectShowcase() {
 
         {/* 3D Canvas */}
         <div className="h-96 bg-black/20 rounded-lg overflow-hidden">
-          <Canvas camera={{ position: [0, 6, 12], fov: 55 }}>
+          <Canvas fallback={<p role="status" className="p-6 text-white">3D preview unavailable. Use the project cards and details to explore each project.</p>} camera={{ position: [0, 6, 12], fov: 55 }}>
             <Environment preset="sunset" />
             <ambientLight intensity={0.45} />
             <directionalLight position={[10, 12, 8]} intensity={1.1} />

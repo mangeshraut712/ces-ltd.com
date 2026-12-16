@@ -344,9 +344,7 @@ export default function InnovationPage() {
                     <span className="text-sm font-medium text-green-600 bg-green-100 px-3 py-1 rounded-full">
                       {story.impact}
                     </span>
-                    <button className="text-blue-600 hover:text-blue-700 font-medium text-sm">
-                      Learn More →
-                    </button>
+                    <Link href="/#contact" className="text-blue-600 hover:text-blue-700 font-medium text-sm">Discuss this concept →</Link>
                   </div>
                 </div>
               </article>

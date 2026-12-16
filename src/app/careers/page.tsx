@@ -356,9 +356,7 @@ function JobListingsSection({ jobOpenings, additionalJobs }: JobListingsSectionP
                   <p><span className="font-medium">Posted:</span> {job.posted}</p>
                 </div>
                 {!job.expired && (
-                  <button className="mt-4 w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors">
-                    Apply Now
-                  </button>
+                  <a href="https://ces-ltd.com/careers/" target="_blank" rel="noopener noreferrer" className="mt-4 block w-full rounded-lg bg-blue-600 px-4 py-2 text-center text-white hover:bg-blue-700">View official openings</a>
                 )}
               </div>
             ))}
@@ -402,9 +400,7 @@ function JobListingsSection({ jobOpenings, additionalJobs }: JobListingsSectionP
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button className="text-blue-600 hover:text-blue-900">
-                          Apply
-                        </button>
+                        <a href="https://ces-ltd.com/careers/" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-900">View official openings</a>
                       </td>
                     </tr>
                   ))}

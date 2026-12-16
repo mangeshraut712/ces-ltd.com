@@ -49,3 +49,6 @@ next-env.d.ts
 # Local agent tooling
 .agents/
 skills-lock.json
+
+# Local E2E reports and browser artifacts
+/.e2e/

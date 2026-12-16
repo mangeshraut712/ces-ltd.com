@@ -53,8 +53,6 @@ export default function ContactSection() {
           region: globalOffices[0]?.country ?? 'USA',
           message: '',
         });
-
-        setTimeout(() => setContactStatus('idle'), 4000);
       } else {
         setContactStatus('error');
         setContactError(
