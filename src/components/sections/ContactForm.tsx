@@ -222,6 +222,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
                         if (checkDraft(event)) event.currentTarget.select();
                       }}
                       onCopy={checkDraft}
+                      onCut={checkDraft}
                       onContextMenu={checkDraft}
                       onDragStart={checkDraft}
                       value={draft.manualBody}

@@ -96,7 +96,7 @@ it('blocks a stale email link if autofill replaces a field after preparation', (
   expect(link()?.getAttribute('href')).toContain('updated%40example.org');
 });
 
-it('revalidates long drafts at copy time, even if the field changed after focus', () => {
+it.each(['copy', 'cut'] as const)('revalidates long drafts at %s time after focus', action => {
   renderStaticForm();
   change('Full name', 'Example');
   change('Work email', 'original@example.org');
@@ -104,9 +104,9 @@ it('revalidates long drafts at copy time, even if the field changed after focus'
   prepare();
   const preview = screen.getByRole('textbox', { name: /too long/ });
   fireEvent.focus(preview);
-  expect(fireEvent.copy(preview)).toBe(true);
+  expect(fireEvent[action](preview)).toBe(true);
   (screen.getByLabelText('Work email') as HTMLInputElement).value = 'new@example.org';
-  expect(fireEvent.copy(preview)).toBe(false);
+  expect(fireEvent[action](preview)).toBe(false);
   expect(screen.queryByRole('textbox', { name: /too long/ })).toBeNull();
   expect(screen.getByRole('alert').textContent).toContain('changed');
 });
