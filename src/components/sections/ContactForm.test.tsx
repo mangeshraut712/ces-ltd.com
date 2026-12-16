@@ -1,0 +1,65 @@
+import { useState } from 'react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import TranslationProvider from '@/context/TranslationProvider';
+import ContactForm from './ContactForm';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
+
+function renderStaticForm() {
+  vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/ces-ltd.com');
+  const submit = vi.fn();
+  function Harness() {
+    const [contactForm, setContactForm] = useState({
+      name: '', email: '', company: '', region: 'India', message: '',
+    });
+    return (
+      <TranslationProvider>
+        <ContactForm contactForm={contactForm} setContactForm={setContactForm}
+          contactStatus="idle" contactError={null} onSubmit={submit} />
+      </TranslationProvider>
+    );
+  }
+  render(<Harness />);
+  return submit;
+}
+
+const change = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const prepare = () => fireEvent.click(screen.getByRole('button', { name: 'Prepare email draft' }));
+const link = () => screen.queryByRole('link', { name: 'Open email draft' });
+
+it('requires valid details before preparing a draft and invalidates it after an edit', () => {
+  const submit = renderStaticForm();
+  prepare();
+  expect(link()).toBeNull();
+  change('Full name', 'Example');
+  change('Work email', 'invalid');
+  change('Project goals', 'Energy + storage');
+  prepare();
+  expect(link()).toBeNull();
+  change('Work email', 'example@example.com');
+  prepare();
+  expect(link()?.getAttribute('href')).toMatch(/^mailto:indiainfo@ces-ltd.com.*Energy%20%2B%20storage/);
+  change('Project goals', '');
+  expect(link()).toBeNull();
+  prepare();
+  expect(link()).toBeNull();
+  expect(submit).not.toHaveBeenCalled();
+});
+
+it.each(['x'.repeat(4000), 'ऊर्जा'.repeat(100)])('preserves long or heavily encoded inquiries', message => {
+  const submit = renderStaticForm();
+  change('Full name', 'Example');
+  change('Work email', 'example@example.com');
+  change('Project goals', message);
+  prepare();
+  const href = screen.getByRole('link', { name: 'Open email app' }).getAttribute('href');
+  expect(href).toBe('mailto:indiainfo@ces-ltd.com?subject=CES%20project%20inquiry');
+  const text = screen.getByRole('textbox', { name: /too long/ }) as HTMLTextAreaElement;
+  expect(text.value).toBe(message + '\n\nExample\n\nexample@example.com\nIndia');
+  expect(submit).not.toHaveBeenCalled();
+});

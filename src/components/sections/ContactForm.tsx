@@ -1,6 +1,6 @@
 'use client';
 
-import { type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { companyInfo, globalOffices } from '@/lib/cesData';
@@ -53,11 +53,31 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
   // The static export has no contact API. Prepare a draft for the visitor to review.
   const staticSite = process.env.NEXT_PUBLIC_BASE_PATH === '/ces-ltd.com';
   const destination = globalOffices.find(office => office.country === contactForm.region && office.email)?.email ?? globalOffices[0].email;
-  const draft = [
-    contactForm.message, '', contactForm.name, contactForm.company, contactForm.email, contactForm.region,
-  ].join('\n');
+  const [draft, setDraft] = useState<{ href: string; manualBody?: string } | null>(null);
+
+  function prepareDraft(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!event.currentTarget.reportValidity()) return;
+
+    const text = [
+      contactForm.message, '', contactForm.name, contactForm.company, contactForm.email, contactForm.region,
+    ].join('\n');
+    const recipient = `mailto:${destination}?subject=CES%20project%20inquiry`;
+    // Bound the encoded URL, including multibyte characters. Preserve long drafts for manual copying.
+    const limit = 1800;
+    if (text.length <= limit) {
+      const params = new URLSearchParams({ body: text }).toString().replaceAll('+', '%20');
+      const href = `${recipient}&${params}`;
+      if (href.length <= limit) {
+        setDraft({ href });
+        return;
+      }
+    }
+    setDraft({ href: recipient, manualBody: text });
+  }
 
   const handleContactChange = (field: keyof ContactFormState) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
+    setDraft(null);
     setContactForm(prev => ({
       ...prev,
       [field]: event.target.value,
@@ -81,7 +101,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
         </p>
       </div>
 
-      <form onSubmit={staticSite ? event => event.preventDefault() : onSubmit} className="space-y-4">
+      <form onSubmit={staticSite ? prepareDraft : onSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="contact-name" className="block text-sm font-medium text-slate-700">
@@ -165,23 +185,45 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             <p className="text-sm text-slate-600">
               {t('contact.form.staticNote', 'Review your draft in your email app before sending it to')} {destination}.
             </p>
-            <a className="inline-flex rounded-md bg-blue-950 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-900"
-              href={`mailto:${destination}?subject=CES%20project%20inquiry&body=${encodeURIComponent(draft)}`}>
-              {t('contact.form.staticDraft', 'Open email draft')}
-            </a>
+            {draft ? (
+              <div className="space-y-3" aria-live="polite">
+                {draft.manualBody && (
+                  <label className="block text-sm font-medium text-slate-700">
+                    {t('contact.form.longDraft', 'This draft is too long for an email link. Copy the full text below and paste it into your email app.')}
+                    <textarea
+                      readOnly
+                      rows={6}
+                      className="mt-2 w-full rounded-md border border-slate-300 p-3"
+                      onFocus={event => event.target.select()}
+                      value={draft.manualBody}
+                    />
+                  </label>
+                )}
+                <a className="inline-flex rounded-md bg-blue-950 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-900"
+                  href={draft.href}>
+                  {draft.manualBody
+                    ? t('contact.form.openApp', 'Open email app')
+                    : t('contact.form.staticDraft', 'Open email draft')}
+                </a>
+              </div>
+            ) : (
+              <button type="submit" className="rounded-md bg-blue-950 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-900">
+                {t('contact.form.prepare', 'Prepare email draft')}
+              </button>
+            )}
           </div>
         ) : (
-        <button
-          type="submit"
-          disabled={contactStatus === 'submitting'}
-          className="inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-70"
-        >
-          {contactStatus === 'submitting'
-            ? t('contact.form.status.sending', 'Sending...')
-            : contactStatus === 'success'
-              ? t('contact.form.status.success', 'Submitted')
-              : t('contact.form.submit', 'Send message')}
-        </button>
+          <button
+            type="submit"
+            disabled={contactStatus === 'submitting'}
+            className="inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-70"
+          >
+            {contactStatus === 'submitting'
+              ? t('contact.form.status.sending', 'Sending...')
+              : contactStatus === 'success'
+                ? t('contact.form.status.success', 'Submitted')
+                : t('contact.form.submit', 'Send message')}
+          </button>
         )}
         {contactStatus === 'error' && contactError ? (
           <p role="alert" className="text-sm text-red-600">
