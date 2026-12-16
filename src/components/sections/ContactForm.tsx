@@ -50,6 +50,13 @@ const socialIconMap: Record<string, SocialIconConfig> = {
 export default function ContactForm({ contactForm, setContactForm, contactStatus, contactError, onSubmit }: ContactFormProps) {
   const { t } = useAppTranslation();
 
+  // The static export has no contact API. Prepare a draft for the visitor to review.
+  const staticSite = process.env.NEXT_PUBLIC_BASE_PATH === '/ces-ltd.com';
+  const destination = globalOffices.find(office => office.country === contactForm.region && office.email)?.email ?? globalOffices[0].email;
+  const draft = [
+    contactForm.message, '', contactForm.name, contactForm.company, contactForm.email, contactForm.region,
+  ].join('\n');
+
   const handleContactChange = (field: keyof ContactFormState) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setContactForm(prev => ({
       ...prev,
@@ -74,7 +81,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
         </p>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form onSubmit={staticSite ? event => event.preventDefault() : onSubmit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="contact-name" className="block text-sm font-medium text-slate-700">
@@ -153,6 +160,17 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
         </div>
 
 
+        {staticSite ? (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-600">
+              {t('contact.form.staticNote', 'Review your draft in your email app before sending it to')} {destination}.
+            </p>
+            <a className="inline-flex rounded-md bg-blue-950 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-900"
+              href={`mailto:${destination}?subject=CES%20project%20inquiry&body=${encodeURIComponent(draft)}`}>
+              {t('contact.form.staticDraft', 'Open email draft')}
+            </a>
+          </div>
+        ) : (
         <button
           type="submit"
           disabled={contactStatus === 'submitting'}
@@ -164,6 +182,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
               ? t('contact.form.status.success', 'Submitted')
               : t('contact.form.submit', 'Send message')}
         </button>
+        )}
         {contactStatus === 'error' && contactError ? (
           <p role="alert" className="text-sm text-red-600">
             {contactError}

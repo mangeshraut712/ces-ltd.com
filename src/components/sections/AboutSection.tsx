@@ -22,7 +22,7 @@ export default function AboutSection() {
 
   return (
     <section id="about" className="mt-20">
-      <div className="grid gap-10 rounded-3xl border border-slate-200 bg-white p-8 text-slate-800 shadow-md lg:grid-cols-[1.2fr,0.8fr]">
+      <div className="grid gap-10 rounded-3xl border border-slate-200 bg-white p-8 text-slate-800 shadow-md lg:grid-cols-[1.2fr_0.8fr]">
         <div>
           <h2 className="text-3xl font-bold text-slate-900">
             {t('about.title', 'About Customized Energy Solutions')}

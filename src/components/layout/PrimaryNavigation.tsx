@@ -57,7 +57,7 @@ export default function PrimaryNavigation() {
         </Link>
 
         <div
-          className={`hidden flex-1 items-center gap-4 overflow-hidden lg:ml-12 lg:flex ${
+          className={`hidden flex-1 items-center gap-4 overflow-hidden xl:ml-10 xl:flex ${
             useWideSpacing ? 'justify-between' : 'justify-center'
           }`}
         >
@@ -94,9 +94,10 @@ export default function PrimaryNavigation() {
 
         <button
           type="button"
-          className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:text-blue-600 lg:hidden"
+          className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:text-blue-600 xl:hidden"
           onClick={() => setIsMobileMenuOpen(prev => !prev)}
           aria-expanded={isMobileMenuOpen}
+          aria-controls="mobile-navigation"
           aria-label="Toggle main menu"
         >
           <svg className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
@@ -110,8 +111,10 @@ export default function PrimaryNavigation() {
       </nav>
 
       {isMobileMenuOpen && (
-        <div className="border-t border-slate-200 bg-white/95 px-4 pb-6 pt-4 text-slate-900 shadow-lg lg:hidden">
-          <div className="grid gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <div id="mobile-navigation" className="absolute inset-x-0 max-h-[calc(100dvh-81px)] overflow-y-auto border-t border-slate-200 bg-white px-4 pb-6 pt-4 text-slate-900 shadow-lg xl:hidden">
+          <details className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <summary className="cursor-pointer text-sm font-semibold">{t('navigation.preview', 'Solution preview')}</summary>
+            <div className="mt-3 grid gap-3">
             {solutionsPreview.map(solution => {
               const name = t(`solutions.preview.${solution.id}.name`, solution.name);
               const description = t(`solutions.preview.${solution.id}.description`, solution.description);
@@ -133,9 +136,10 @@ export default function PrimaryNavigation() {
             >
               {t('navigation.exploreSolutions', 'Explore all solutions →')}
             </Link>
-          </div>
+            </div>
+          </details>
 
-          <div className="mt-4 flex flex-col space-y-2">
+          <div className="mt-4 grid grid-cols-2 gap-2">
             {navItems.map(item => (
               <Link
                 key={item.key}

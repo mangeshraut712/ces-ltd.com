@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
+import { FiActivity, FiCpu, FiDownload, FiGrid, FiShoppingBag, FiZap } from 'react-icons/fi';
 
 import Link from 'next/link';
 
@@ -37,137 +38,113 @@ const solutionOutcomeMap: Record<string, string[]> = {
   ],
 };
 
+const solutionIcons = [FiZap, FiShoppingBag, FiGrid, FiCpu];
+
 export default function SolutionsSection() {
   const { t } = useAppTranslation();
-  const [selectedSolutionId, setSelectedSolutionId] = useState<string | null>(solutionCatalog[0]?.id ?? null);
-  const selectedSolution = solutionCatalog.find(solution => solution.id === selectedSolutionId);
+  const [primary, setPrimary] = useState(solutionCatalog[0].id);
+  const [secondary, setSecondary] = useState('');
 
-  const localizedSelected = useMemo(() => {
-    if (!selectedSolution) return null;
-
+  const options = solutionCatalog.map(solution => {
+    const key = solutionTranslationKeys[solution.id] ?? solution.id;
     return {
-      title: t(
-        `solutions.detail.${selectedSolution.id}.title`,
-        selectedSolution.name,
-      ),
-      description: t(
-        `solutions.detail.${selectedSolution.id}.description`,
-        selectedSolution.description,
-      ),
+      ...solution,
+      name: t(`solutions.card.${key}.name`, solution.name),
+      target: t(`solutions.card.${key}.target`, solution.target),
+      description: t(`solutions.card.${key}.description`, solution.description),
+      title: t(`solutions.detail.${solution.id}.title`, solution.name),
+      detail: t(`solutions.detail.${solution.id}.description`, solution.description),
+      features: solution.features.map((feature, index) =>
+        t(`solutions.detail.${solution.id}.features.${index}`, feature)),
+      outcomes: solutionOutcomeMap[solution.id].map((item, index) =>
+        t(`solutions.detail.${solution.id}.outcomes.${index}`, item)),
     };
-  }, [selectedSolution, t]);
+  });
+  const selected = [primary, secondary].flatMap(id => options.filter(option => option.id === id));
+  const capabilities = t('solutions.keyCapabilities', 'Key capabilities');
+  const outcomes = t('solutions.outcomes', 'Outcomes our teams deliver');
+  const brief = selected.map(item => [
+    item.title, item.target, item.detail, '', capabilities, ...item.features.map(text => '• ' + text),
+    '', outcomes, ...item.outcomes.map(text => '• ' + text),
+  ].join('\n')).join('\n\n');
 
   return (
-    <section id="solutions" className="mt-20">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+    <section id="solutions" className="mt-16 text-slate-900">
+      <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h2 className="text-3xl font-bold text-slate-900">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
             {t('solutions.title', 'Explore Solutions')}
           </h2>
-          <p className="mt-2 max-w-2xl text-slate-600">
-            {t(
-              'solutions.description',
-              'Select a domain to see how CES transforms market operations, retail programs, emerging technologies, and distributed energy ecosystems.',
-            )}
+          <p className="mt-3 max-w-2xl text-slate-600">
+            {t('solutions.description', 'Select a domain to see how CES transforms market operations, retail programs, emerging technologies, and distributed energy ecosystems.')}
           </p>
-          <p className="mt-3 text-sm font-semibold text-blue-700">
+          <p className="mt-3 text-sm font-semibold text-sky-800">
             {t('solutions.subtitle', 'Localized delivery frameworks for the USA, Japan, and India.')}
           </p>
         </div>
+        <a download="CES-solutions.txt" href={`data:text/plain;charset=utf-8,${encodeURIComponent('Customized Energy Solutions\n\n' + brief)}`}
+          className="inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-sky-800 hover:border-sky-700">
+          <FiDownload aria-hidden />{t('solutions.download', 'Download brief')}
+        </a>
+      </div>
+      <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {options.map((option, index) => {
+          const active = primary === option.id;
+          const Icon = solutionIcons[index] ?? FiActivity;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={active}
+              aria-controls="solution-details"
+              onClick={() => {
+                if (option.id === secondary) setSecondary(primary);
+                setPrimary(option.id);
+              }}
+              className={`rounded-xl border p-4 text-left transition sm:p-6 ${
+                active ? 'border-blue-950 bg-blue-950 text-white' : 'border-slate-200 bg-white hover:border-sky-600'
+              }`}
+            >
+              <Icon aria-hidden className={`mb-4 size-6 ${active ? 'text-amber-300' : 'text-sky-700'}`} />
+              <span className="block text-base leading-tight font-semibold sm:text-lg">{option.name}</span>
+              <span className={`mt-2 block text-xs ${active ? 'text-blue-100' : 'text-slate-600'}`}>{option.target}</span>
+            </button>
+          );
+        })}
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[2fr,1fr]">
-        <div className="grid gap-4 sm:grid-cols-2">
-          {solutionCatalog.map(solution => {
-            const isActive = selectedSolutionId === solution.id;
-            const solutionKey = solutionTranslationKeys[solution.id] ?? solution.id;
-            const name = t(`solutions.card.${solutionKey}.name`, solution.name);
-            const description = t(
-              `solutions.card.${solutionKey}.description`,
-              solution.description,
-            );
-            const target = solution.target
-              ? t(`solutions.card.${solutionKey}.target`, solution.target)
-              : solution.target;
-
-            return (
-              <button
-                key={solution.id}
-                type="button"
-                onClick={() => setSelectedSolutionId(solution.id)}
-                className={`text-left rounded-xl border p-5 transition-all ${
-                  isActive ? 'border-blue-400 bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-blue-200 hover:shadow-sm'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-2xl">{solution.icon}</span>
-                  <span className="text-xs uppercase tracking-wide text-blue-500">{target}</span>
-                </div>
-                <p className="mt-3 text-lg font-semibold text-slate-900">
-                  {name}
-                </p>
-                <p className="mt-2 text-sm text-slate-600">
-                  {description}
-                </p>
-                <span className="mt-4 inline-flex items-center text-sm font-semibold text-blue-600">
-                  {t('solutions.learnMore', 'Learn more →')}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <aside className="rounded-xl border border-blue-100 bg-blue-50 p-6">
-          {selectedSolution && localizedSelected ? (
-            <>
-              <h3 className="text-xl font-semibold text-slate-900">{localizedSelected.title}</h3>
-              <p className="mt-2 text-sm text-slate-700">{localizedSelected.description}</p>
-              <div className="mt-4">
-                <h4 className="text-xs font-semibold uppercase tracking-[0.3em] text-blue-500">
-                  {t('solutions.keyCapabilities', 'Key capabilities')}
-                </h4>
-                <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                  {selectedSolution.features.map((feature, index) => {
-                    const featureKey = `solutions.detail.${selectedSolution.id}.features.${index}`;
-                    return (
-                      <li key={feature} className="flex items-start gap-2">
-                        <span className="mt-1 inline-flex h-2 w-2 rounded-full bg-blue-500" />
-                        <span>{t(featureKey, feature)}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
+      <div className="mt-5 rounded-xl border border-slate-200 bg-white">
+        <label className="flex flex-wrap items-center gap-3 border-b border-slate-200 p-5 text-sm font-semibold sm:px-7">
+          {t('solutions.compare', 'Compare with')}
+          <select value={secondary} onChange={event => setSecondary(event.target.value)}
+            className="w-full rounded-md border border-slate-300 bg-white p-2 text-slate-800 sm:w-auto">
+            <option value="">{t('solutions.single', 'Single solution')}</option>
+            {options.filter(item => item.id !== primary).map(item =>
+              <option key={item.id} value={item.id}>{item.name}</option>
+            )}
+          </select>
+        </label>
+        <div id="solution-details" aria-live="polite" className={secondary ? 'grid divide-y divide-slate-200 md:grid-cols-2 md:divide-x md:divide-y-0' : ''}>
+          {selected.map(item => (
+            <article key={item.id} className="p-5 sm:p-7">
+              <h3 className="text-xl font-semibold text-blue-950">{item.title}</h3>
+              <p className="mt-2 text-sm text-slate-600">{item.detail}</p>
+              <div className={`my-6 grid gap-5 ${secondary ? '' : 'md:grid-cols-2'}`}>
+                {[{ title: capabilities, lines: item.features }, { title: outcomes, lines: item.outcomes }].map(group => (
+                  <div key={group.title}>
+                    <h4 className="text-xs font-semibold tracking-wider text-sky-800 uppercase">{group.title}</h4>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-700 marker:text-cyan-600">
+                      {group.lines.map(text => <li key={text}>{text}</li>)}
+                    </ul>
+                  </div>
+                ))}
               </div>
-              {solutionOutcomeMap[selectedSolution.id]?.length > 0 && (
-                <div className="mt-5">
-                  <h4 className="text-xs font-semibold uppercase tracking-[0.3em] text-blue-500">
-                    {t('solutions.outcomes', 'Outcomes our teams deliver')}
-                  </h4>
-                  <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                    {solutionOutcomeMap[selectedSolution.id].map((outcome, index) => (
-                      <li key={outcome} className="flex items-start gap-2">
-                        <span className="mt-1 inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                        <span>{t(`solutions.detail.${selectedSolution.id}.outcomes.${index}`, outcome)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {selectedSolution.link && (
-                <Link
-                  href={selectedSolution.link}
-                  className="mt-4 inline-flex items-center text-sm font-semibold text-blue-600 hover:text-blue-700"
-                >
-                  {t('solutions.exploreDetails', 'Explore solution details →')}
-                </Link>
-              )}
-            </>
-          ) : (
-            <p className="text-sm text-slate-600">
-              {t('solutions.emptyState', 'Select a solution to view details.')}
-            </p>
-          )}
-        </aside>
+              <Link href={item.link} className="font-semibold text-sky-800 hover:underline">
+                {t('solutions.exploreDetails', 'Explore solution details →')}
+              </Link>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
