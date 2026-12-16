@@ -2,6 +2,8 @@ name: Browser journeys
 on:
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   journeys:
     runs-on: ubuntu-latest
