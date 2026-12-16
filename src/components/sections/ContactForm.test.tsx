@@ -73,4 +73,11 @@ it('includes autofilled details even when the browser did not dispatch an input 
   const body = new URL(link()!.getAttribute('href')!).searchParams.get('body');
   expect(body).toContain('Browser Example');
   expect(body).toContain('filled@example.org');
+  expect((screen.getByLabelText('Full name') as HTMLInputElement).value).toBe('Browser Example');
+  change('Project goals', 'Updated scope');
+  expect(link()).toBeNull();
+  prepare();
+  const update = new URL(link()!.getAttribute('href')!).searchParams.get('body');
+  expect(update).toContain('filled@example.org');
+  expect(update).toContain('Updated scope');
 });

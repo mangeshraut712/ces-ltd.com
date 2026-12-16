@@ -79,6 +79,10 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
     setDraft({ destination, href: recipient, manualBody: text });
   }
 
+  // On Pages the browser owns the fields, including silent autofill. Server forms
+  // remain controlled so the existing submit handler can clear them on success.
+  const fieldValue = (value: string) => staticSite ? { defaultValue: value } : { value };
+
   const handleContactChange = (field: keyof ContactFormState) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setDraft(null);
     setContactForm(prev => ({
@@ -113,7 +117,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             <input
               id="contact-name"
               required
-              name="name" value={contactForm.name}
+              name="name" {...fieldValue(contactForm.name)}
               onChange={handleContactChange('name')}
               placeholder={t('contact.form.namePlaceholder', 'Jordan Lee')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -127,7 +131,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
               id="contact-email"
               type="email"
               required
-              name="email" value={contactForm.email}
+              name="email" {...fieldValue(contactForm.email)}
               onChange={handleContactChange('email')}
               placeholder={t('contact.form.emailPlaceholder', 'you@company.com')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -142,7 +146,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             </label>
             <input
               id="contact-company"
-              name="company" value={contactForm.company}
+              name="company" {...fieldValue(contactForm.company)}
               onChange={handleContactChange('company')}
               placeholder={t('contact.form.companyPlaceholder', 'CES Partner')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -154,7 +158,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             </label>
             <select
               id="contact-region"
-              name="region" value={contactForm.region}
+              name="region" {...fieldValue(contactForm.region)}
               onChange={handleContactChange('region')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
@@ -175,7 +179,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             id="contact-message"
             required
             rows={4}
-            name="message" value={contactForm.message}
+            name="message" {...fieldValue(contactForm.message)}
             onChange={handleContactChange('message')}
             placeholder={t('contact.form.messagePlaceholder', 'Describe your initiative, timelines, and what success looks like.')}
             className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
