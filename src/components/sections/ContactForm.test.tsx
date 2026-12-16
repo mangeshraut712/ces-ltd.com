@@ -81,3 +81,17 @@ it('includes autofilled details even when the browser did not dispatch an input 
   expect(update).toContain('filled@example.org');
   expect(update).toContain('Updated scope');
 });
+
+it('blocks a stale email link if autofill replaces a field after preparation', () => {
+  renderStaticForm();
+  change('Full name', 'First name');
+  change('Work email', 'first@example.com');
+  change('Project goals', 'Planning');
+  prepare();
+  (screen.getByLabelText('Work email') as HTMLInputElement).value = 'updated@example.org';
+  expect(fireEvent.click(link()!)).toBe(false);
+  expect(link()).toBeNull();
+  expect(screen.getByRole('alert').textContent).toContain('changed');
+  prepare();
+  expect(link()?.getAttribute('href')).toContain('updated%40example.org');
+});

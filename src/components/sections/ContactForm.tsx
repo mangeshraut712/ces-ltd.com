@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent, type MouseEvent } from 'react';
 
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { companyInfo, globalOffices } from '@/lib/cesData';
@@ -53,18 +53,32 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
   // The static export has no contact API. Prepare a draft for the visitor to review.
   const staticSite = process.env.NEXT_PUBLIC_BASE_PATH === '/ces-ltd.com';
   const destinationFor = (region: string) => globalOffices.find(office => office.country === region && office.email)?.email ?? globalOffices[0]?.email ?? "info@ces-ltd.com";
-  const [draft, setDraft] = useState<{ href: string; destination: string; manualBody?: string } | null>(null);
+  const [stale, setStale] = useState(false);
+  const [draft, setDraft] = useState<{ text: string; href: string; destination: string; manualBody?: string } | null>(null);
+
+  function readInquiry(form: HTMLFormElement) {
+    const fields = new FormData(form);
+    const region = String(fields.get('region') ?? '');
+    const text = [
+      fields.get('message'), '', fields.get('name'), fields.get('company'), fields.get('email'), region,
+    ].join('\n');
+    return { text, destination: destinationFor(region) };
+  }
+
+  function checkDraft(event: MouseEvent<HTMLAnchorElement>) {
+    const form = event.currentTarget.closest('form');
+    const current = form && readInquiry(form);
+    if (current && draft && current.text === draft.text && current.destination === draft.destination && form.checkValidity()) return;
+    event.preventDefault();
+    setDraft(null);
+    setStale(true);
+  }
 
   function prepareDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!event.currentTarget.reportValidity()) return;
-
-    const fields = new FormData(event.currentTarget);
-    const region = String(fields.get('region') ?? '');
-    const destination = destinationFor(region);
-    const text = [
-      fields.get('message'), '', fields.get('name'), fields.get('company'), fields.get('email'), region,
-    ].join('\n');
+    setStale(false);
+    const { text, destination } = readInquiry(event.currentTarget);
     const recipient = `mailto:${destination}?subject=CES%20project%20inquiry`;
     // Bound the encoded URL, including multibyte characters. Preserve long drafts for manual copying.
     const limit = 1800;
@@ -72,11 +86,11 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
       const params = new URLSearchParams({ body: text }).toString().replaceAll('+', '%20');
       const href = `${recipient}&${params}`;
       if (href.length <= limit) {
-        setDraft({ destination, href });
+        setDraft({ text, destination, href });
         return;
       }
     }
-    setDraft({ destination, href: recipient, manualBody: text });
+    setDraft({ text, destination, href: recipient, manualBody: text });
   }
 
   // On Pages the browser owns the fields, including silent autofill. Server forms
@@ -85,6 +99,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
 
   const handleContactChange = (field: keyof ContactFormState) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setDraft(null);
+    setStale(false);
     setContactForm(prev => ({
       ...prev,
       [field]: event.target.value,
@@ -192,6 +207,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             <p className="text-sm text-slate-600">
               {t('contact.form.staticNote', 'Review your draft in your email app before sending it to')} {draft?.destination ?? destinationFor(contactForm.region)}.
             </p>
+            {stale && <p role="alert">{t('contact.form.stale', 'Your details changed. Review the fields and prepare a new draft.')}</p>}
             {draft ? (
               <div className="space-y-3" aria-live="polite">
                 {draft.manualBody && (
@@ -207,7 +223,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
                   </label>
                 )}
                 <a className="inline-flex rounded-md bg-blue-950 px-5 py-3 text-sm font-semibold text-white hover:bg-sky-900"
-                  href={draft.href}>
+                  href={draft.href} onClick={checkDraft} onAuxClick={checkDraft} onContextMenu={checkDraft}>
                   {draft.manualBody
                     ? t('contact.form.openApp', 'Open email app')
                     : t('contact.form.staticDraft', 'Open email draft')}
