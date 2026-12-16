@@ -52,15 +52,18 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
 
   // The static export has no contact API. Prepare a draft for the visitor to review.
   const staticSite = process.env.NEXT_PUBLIC_BASE_PATH === '/ces-ltd.com';
-  const destination = globalOffices.find(office => office.country === contactForm.region && office.email)?.email ?? globalOffices[0].email;
-  const [draft, setDraft] = useState<{ href: string; manualBody?: string } | null>(null);
+  const destinationFor = (region: string) => globalOffices.find(office => office.country === region && office.email)?.email ?? globalOffices[0]?.email ?? "info@ces-ltd.com";
+  const [draft, setDraft] = useState<{ href: string; destination: string; manualBody?: string } | null>(null);
 
   function prepareDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!event.currentTarget.reportValidity()) return;
 
+    const fields = new FormData(event.currentTarget);
+    const region = String(fields.get('region') ?? '');
+    const destination = destinationFor(region);
     const text = [
-      contactForm.message, '', contactForm.name, contactForm.company, contactForm.email, contactForm.region,
+      fields.get('message'), '', fields.get('name'), fields.get('company'), fields.get('email'), region,
     ].join('\n');
     const recipient = `mailto:${destination}?subject=CES%20project%20inquiry`;
     // Bound the encoded URL, including multibyte characters. Preserve long drafts for manual copying.
@@ -69,11 +72,11 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
       const params = new URLSearchParams({ body: text }).toString().replaceAll('+', '%20');
       const href = `${recipient}&${params}`;
       if (href.length <= limit) {
-        setDraft({ href });
+        setDraft({ destination, href });
         return;
       }
     }
-    setDraft({ href: recipient, manualBody: text });
+    setDraft({ destination, href: recipient, manualBody: text });
   }
 
   const handleContactChange = (field: keyof ContactFormState) => (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
@@ -110,7 +113,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             <input
               id="contact-name"
               required
-              value={contactForm.name}
+              name="name" value={contactForm.name}
               onChange={handleContactChange('name')}
               placeholder={t('contact.form.namePlaceholder', 'Jordan Lee')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -124,7 +127,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
               id="contact-email"
               type="email"
               required
-              value={contactForm.email}
+              name="email" value={contactForm.email}
               onChange={handleContactChange('email')}
               placeholder={t('contact.form.emailPlaceholder', 'you@company.com')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -139,7 +142,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             </label>
             <input
               id="contact-company"
-              value={contactForm.company}
+              name="company" value={contactForm.company}
               onChange={handleContactChange('company')}
               placeholder={t('contact.form.companyPlaceholder', 'CES Partner')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -151,7 +154,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             </label>
             <select
               id="contact-region"
-              value={contactForm.region}
+              name="region" value={contactForm.region}
               onChange={handleContactChange('region')}
               className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
@@ -172,7 +175,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
             id="contact-message"
             required
             rows={4}
-            value={contactForm.message}
+            name="message" value={contactForm.message}
             onChange={handleContactChange('message')}
             placeholder={t('contact.form.messagePlaceholder', 'Describe your initiative, timelines, and what success looks like.')}
             className="mt-2 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -183,7 +186,7 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
         {staticSite ? (
           <div className="space-y-3">
             <p className="text-sm text-slate-600">
-              {t('contact.form.staticNote', 'Review your draft in your email app before sending it to')} {destination}.
+              {t('contact.form.staticNote', 'Review your draft in your email app before sending it to')} {draft?.destination ?? destinationFor(contactForm.region)}.
             </p>
             {draft ? (
               <div className="space-y-3" aria-live="polite">

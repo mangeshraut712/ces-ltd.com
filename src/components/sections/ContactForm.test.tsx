@@ -63,3 +63,14 @@ it.each(['x'.repeat(4000), 'ऊर्जा'.repeat(100)])('preserves long or he
   expect(text.value).toBe(message + '\n\nExample\n\nexample@example.com\nIndia');
   expect(submit).not.toHaveBeenCalled();
 });
+
+it('includes autofilled details even when the browser did not dispatch an input event', () => {
+  renderStaticForm();
+  change('Project goals', 'A new study');
+  (screen.getByLabelText('Full name') as HTMLInputElement).value = 'Browser Example';
+  (screen.getByLabelText('Work email') as HTMLInputElement).value = 'filled@example.org';
+  prepare();
+  const body = new URL(link()!.getAttribute('href')!).searchParams.get('body');
+  expect(body).toContain('Browser Example');
+  expect(body).toContain('filled@example.org');
+});
