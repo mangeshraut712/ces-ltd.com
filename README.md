@@ -1,6 +1,6 @@
 > **Redesign concept.** This is an independent, unofficial redesign of the CES (ces-ltd.com) website, built as a portfolio project. It is not the official CES site and is not affiliated with or endorsed by CES.
 
-# 🚀 CES Pro - Advanced Energy Intelligence Platform
+# CES · Energy Website Concept
 
 <div align="center">
 
@@ -11,11 +11,15 @@
 ![Three.js](https://img.shields.io/badge/Three.js-R181-black?style=for-the-badge&logo=three.js&logoColor=white)
 ![Web3](https://img.shields.io/badge/Web3-Enabled-7B3FE4?style=for-the-badge&logo=ethereum&logoColor=white)
 
-**Energy intelligence for operators, retailers, and innovators** — hosted CES | GOLD / CES | BLUE software, ISO/RTO market ops, and AI + IoT dashboards since 1998.
+Explore energy software, electricity markets and grid operations through an independent design study.
 
-[🌐 Live Demo](https://mangeshraut712.github.io/ces-ltd.com/) • [📖 Documentation](#-documentation) • [🚀 Quick Start](#-installation)
+[🌐 Live Demo](https://mangeshraut712.github.io/ces-ltd.com/) • [📖 Documentation](docs/E2E.md) • [🚀 Quick Start](#-installation--setup)
 
 </div>
+
+Follow a market service from the overview to its detail page. This independent concept demonstrates navigation and content design.
+
+[Page source](src) · [Pages build](scripts/build-pages.mjs) · [Browser checks](docs/E2E.md)
 
 ## Screenshots
 
