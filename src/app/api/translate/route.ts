@@ -15,7 +15,6 @@ type TranslationResponse = {
   translations: Record<string, string>;
 };
 
-const serverKeyCache = new Map<string, string>();
 const serverTextCache = new Map<string, string>();
 const translationCacheTtlMs = Number(process.env.TRANSLATION_CACHE_TTL_MS ?? 12 * 60 * 60 * 1000);
 
@@ -77,7 +76,10 @@ export async function POST(req: NextRequest) {
 
   const targetLanguage = body?.targetLanguage;
   const entries: TranslationEntry[] = Array.isArray(body?.entries)
-    ? body.entries.filter((entry: TranslationEntry) => entry?.key && entry?.text)
+    ? body.entries.filter(
+        (entry: Partial<TranslationEntry> | null): entry is TranslationEntry =>
+          typeof entry?.key === 'string' && entry.key.length > 0 && typeof entry.text === 'string' && entry.text.length > 0,
+      )
     : [];
 
   if (!targetLanguage || !isSupportedLanguage(targetLanguage)) {
@@ -95,18 +97,12 @@ export async function POST(req: NextRequest) {
   const redisRequests: Array<Promise<void>> = [];
 
   entries.forEach(entry => {
-    const cacheKey = `${targetLanguage}:${entry.key}`;
+    // Cache by source text, not by key: a key whose English text changes must be translated again.
     const textCacheKey = buildRedisKey(targetLanguage, entry.text);
-
-    if (serverKeyCache.has(cacheKey)) {
-      translations[entry.key] = serverKeyCache.get(cacheKey)!;
-      return;
-    }
 
     if (serverTextCache.has(textCacheKey)) {
       const cached = serverTextCache.get(textCacheKey)!;
       translations[entry.key] = cached;
-      serverKeyCache.set(cacheKey, cached);
       return;
     }
 
@@ -117,7 +113,6 @@ export async function POST(req: NextRequest) {
           const cached = await redisGet<string>(redisKey);
           if (cached) {
             translations[entry.key] = cached;
-            serverKeyCache.set(cacheKey, cached);
             serverTextCache.set(redisKey, cached);
           } else {
             pendingEntries.push(entry);
@@ -169,8 +164,6 @@ export async function POST(req: NextRequest) {
     const bucket = dedupeMap.get(textKey) ?? [entry];
     bucket.forEach(bucketEntry => {
       translations[bucketEntry.key] = value;
-      const cacheKey = `${targetLanguage}:${bucketEntry.key}`;
-      serverKeyCache.set(cacheKey, value);
     });
     serverTextCache.set(textKey, value);
     if (hasRedis()) {
