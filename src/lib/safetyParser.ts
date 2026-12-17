@@ -5,6 +5,7 @@ export type SafetyResult = {
   reason?: string;
 };
 
+const MAX_RESCAN_STARTS = 64;
 const FENCED_JSON_PATTERN = /^```[a-zA-Z]*\s*([\s\S]*?)\s*```$/;
 
 /** Every balanced top-level {...} span, skipping braces inside JSON strings. */
@@ -52,7 +53,16 @@ function collectJsonCandidates(raw: string): string[] {
   // verdict can't turn the whole span into invalid JSON.
   candidates.push(...balancedObjects(trimmed));
 
-  return candidates;
+  // An unmatched quote in the prose ("the user wrote \"you people...") would
+  // otherwise hide every brace after it, drop the verdict and fail open. Scan
+  // again from each opening brace so the string state restarts there.
+  let starts = 0;
+  for (let i = trimmed.indexOf('{', 1); i !== -1 && starts < MAX_RESCAN_STARTS; i = trimmed.indexOf('{', i + 1)) {
+    starts += 1;
+    candidates.push(...balancedObjects(trimmed.slice(i)));
+  }
+
+  return [...new Set(candidates)];
 }
 
 /**
