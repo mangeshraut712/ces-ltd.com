@@ -1,5 +1,6 @@
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
+import { withBasePath } from '@/lib/basePath';
 
 const OVERVIEW_PARAGRAPHS = [
   'CES serves clients across global deregulated markets by empowering them to capture the value of their resources.',
@@ -104,10 +105,9 @@ function GridBoostSection() {
           </p>
         ))}
         <p className="text-blue-700">
-          For more information specific to this new service, click here:{' '}
-          <Link href="#" className="font-medium underline text-blue-600 transition hover:text-blue-800">
-            Customized Energy Solutions Facilitates a More Distributed Future with CES | GridBOOST
-          </Link>
+          <a href={withBasePath("/#contact")} className="font-medium underline text-blue-600 transition hover:text-blue-800">
+            Contact the team about GridBOOST
+          </a>
         </p>
       </div>
 

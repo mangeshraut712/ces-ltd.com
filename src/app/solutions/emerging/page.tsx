@@ -1,5 +1,6 @@
 import Image from '@/components/SiteImage';
 import Link from 'next/link';
+import { withBasePath } from '@/lib/basePath';
 
 const HERO_CAPABILITIES = ['Energy storage', 'E-mobility', 'Hydrogen', 'Market intelligence'];
 
@@ -118,13 +119,12 @@ function HeroSection() {
 function BrochureDownload() {
   return (
     <div className="mb-12 text-center">
-      <Link
-        href="/files/CES Brochure May 2022.pdf"
+      <a href={withBasePath('/files/CES Brochure May 2022.pdf')}
         download
         className="inline-flex items-center rounded-lg bg-purple-600 px-8 py-3 font-semibold text-white transition-colors hover:bg-purple-700"
       >
         Download Brochure
-      </Link>
+      </a>
     </div>
   );
 }
@@ -159,9 +159,6 @@ function ConsultingSection() {
                 provide insights on market characteristics, participation opportunities, key drivers, revenue opportunities, price
                 trends, policy developments.
               </p>
-              <Link href="#" className="font-medium underline text-blue-600 transition hover:text-blue-800">
-                Learn more here.
-              </Link>
             </div>
           </div>
         </div>
@@ -248,16 +245,12 @@ function CoMetsSection() {
           Market Operations - Our proprietary modeling suite CoMETS enable performance evaluation of advanced storage technologies,
           optimizes dispatch and provides financial model useful to project developers, financiers and investors.
         </p>
-        <Link href="#" className="font-medium underline text-purple-600 transition hover:text-purple-800">
-          Learn more here.
-        </Link>
-        <Link
-          href="/files/CoMETS.pdf"
+        <a href={withBasePath('/files/CoMETS.pdf')}
           download
           className="inline-flex items-center justify-center rounded-lg bg-purple-600 px-8 py-3 font-semibold text-white transition-colors hover:bg-purple-700"
         >
           Download Brochure
-        </Link>
+        </a>
         <p className="mx-auto max-w-4xl text-lg text-slate-600">
           Comprehensive Market Evaluation Tools for Storage (CoMETS) is our proprietary suite of web based models that offer dispatch
           modeling, revenue analysis, optimal value stacking and full financial modeling of energy storage projects for in-front of
