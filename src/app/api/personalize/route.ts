@@ -12,7 +12,7 @@ const FALLBACK_WEATHER = {
   lastUpdated: null as string | null,
 };
 
-const buildFallbackSuggestions = (energyFocus: string, city?: string, weather?: string) => {
+const buildFallbackSuggestions = (energyFocus?: string, city?: string, weather?: string) => {
   const focus = energyFocus || 'sustainable energy';
   const safeCity = city || 'your region';
   const weatherSummary = weather || FALLBACK_WEATHER.description;
@@ -25,13 +25,21 @@ const buildFallbackSuggestions = (energyFocus: string, city?: string, weather?: 
 };
 
 export async function POST(req: NextRequest) {
-  const { userLocation, energyFocus } = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Request body must be a JSON object.' }, { status: 400 });
+  }
+  const { userLocation, energyFocus } = body as {
+    userLocation?: { city?: string; lat?: number; lon?: number };
+    energyFocus?: string;
+  };
 
   let weatherData = { ...FALLBACK_WEATHER };
 
   if (WEATHER_API_KEY && !WEATHER_API_KEY.toLowerCase().includes('demo')) {
     try {
-      const query = userLocation?.lat && userLocation?.lon
+      // 0 is a valid latitude or longitude (equator, prime meridian).
+      const query = userLocation?.lat != null && userLocation?.lon != null
         ? `${userLocation.lat},${userLocation.lon}`
         : userLocation?.city ?? 'Philadelphia';
 
