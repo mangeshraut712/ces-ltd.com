@@ -53,8 +53,8 @@ export default function AdminPage() {
   const togglePasswordVisibility = () => setShowPassword(prev => !prev);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#004b8f] px-4 py-12">
-      <div className="w-full max-w-md rounded-[32px] bg-white p-8 shadow-[0_25px_70px_rgba(10,38,76,0.35)]">
+    <div className="flex min-h-screen items-center justify-center market-grid px-4 py-12">
+      <div className="w-full max-w-md rounded-lg bg-white p-8 shadow-[0_25px_70px_rgba(10,38,76,0.35)]">
         <div className="text-center">
           <Link href="/" className="inline-flex flex-col items-center gap-2">
             <Image
@@ -66,7 +66,7 @@ export default function AdminPage() {
               className="h-16 w-auto object-contain"
             />
           </Link>
-          <h1 className="mt-6 text-3xl font-semibold text-slate-900">Welcome</h1>
+          <h1 className="mt-6 text-3xl font-semibold text-slate-900">CES sign in</h1>
           <p className="mt-1 text-sm text-slate-600">Log in to SSO Dashboard.</p>
         </div>
 
@@ -127,7 +127,7 @@ export default function AdminPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-2xl bg-[#0b56a4] px-4 py-3 text-base font-semibold text-white shadow transition hover:bg-[#0a4c90] focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-2 focus:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-2xl bg-[#00655c] px-4 py-3 text-base font-semibold text-white shadow transition hover:bg-[#0a4c90] focus:outline-none focus:ring-2 focus:ring-blue-500/60 focus:ring-offset-2 focus:ring-offset-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting ? 'Continuing…' : 'Continue'}
           </button>

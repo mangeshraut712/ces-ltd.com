@@ -244,7 +244,7 @@ export default function InnovationPage() {
                 }}
                 className="bg-slate-50 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer border-2 border-transparent hover:border-blue-300"
               >
-                <div className="h-32 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                <div className="h-32 market-grid flex items-center justify-center">
                   <div className="text-white text-center">
                     <div className="text-2xl mb-2">{module.title}</div>
                     <p className="text-sm opacity-90">{module.description}</p>
@@ -319,7 +319,7 @@ export default function InnovationPage() {
           <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             {innovationStories.map((story, index) => (
               <article key={index} className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-                <div className="h-48 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+                <div className="h-48 market-grid flex items-center justify-center">
                   <div className="text-white text-center">
                     <svg className="w-16 h-16 mx-auto mb-2 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
