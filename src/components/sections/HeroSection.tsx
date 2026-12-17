@@ -44,18 +44,18 @@ export default function HeroSection() {
 
   return (
     <>
-      <section className="overflow-hidden bg-[radial-gradient(ellipse_at_78%_40%,#1165a1,#092f5b_46%,#061d3d_85%)] text-white">
+      <section className="market-grid overflow-hidden text-white">
         <div className="mx-auto grid max-w-7xl gap-5 px-5 pt-10 pb-6 sm:px-6 sm:py-14 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:px-8 lg:py-16">
           <div>
             <p className="flex items-center gap-3 text-[11px] font-bold tracking-[.19em] text-cyan-100 uppercase sm:text-xs">
               <span className="h-0.5 w-9 bg-amber-300" />
-              {t('hero.tagline', 'ANALYZE. SIMPLIFY. IMPLEMENT.')}
+              {t('hero.tagline', 'POWER MARKETS   /   CES')}
             </p>
             <h1 className="mt-5 text-[clamp(2.1rem,4.25vw,3.9rem)] leading-[1.065] font-semibold tracking-[-.048em] text-balance">
-              {t('hero.title', 'Customized Energy Solutions for a Transparent, Efficient Future')}
+              {t('hero.title', 'From grid forecasts to market operations')}
             </h1>
             <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-blue-100 sm:text-lg">
-              {t('hero.description', 'Since 1998, CES Ltd. has partnered with market operators, retailers, and innovators to analyze complex energy landscapes, simplify decision-making, and implement scaled solutions across the globe.')}
+              {t('hero.description', 'Explore how utilities, retailers and storage operators forecast demand, schedule power and settle trades.')}
             </p>
             <div className="mt-7 flex flex-wrap gap-3 text-sm font-semibold">
               <a href="#solutions" className="flex items-center gap-2 rounded-md bg-amber-300 px-4 py-3 text-blue-950 hover:bg-amber-200 sm:px-6">
@@ -66,7 +66,10 @@ export default function HeroSection() {
               </a>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-[420px] lg:max-w-none"><EnergyGrid /></div>
+          <figure className="grid-diagram mx-auto w-full max-w-[420px] lg:max-w-none">
+            <EnergyGrid />
+            <figcaption>{t('hero.gridCaption', 'Generation   /   Transmission   /   Demand')}</figcaption>
+          </figure>
         </div>
       </section>
       <section className="border-b border-slate-200 bg-white">

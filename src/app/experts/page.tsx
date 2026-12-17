@@ -39,7 +39,7 @@ export default function ExpertsPage() {
 
   return (
     <div className="bg-slate-50">
-      <section className="bg-gradient-to-br from-blue-700 via-blue-600 to-blue-900 py-16 text-white">
+      <section className="market-grid market-heading text-white">
         <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 text-center sm:px-6 lg:px-8">
           <h1 className="text-4xl font-bold md:text-6xl">CES Leadership Directory</h1>
           <Link

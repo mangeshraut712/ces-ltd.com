@@ -22,7 +22,7 @@ export default function SeniorFullStackDeveloperPage() {
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <section className="bg-gradient-to-br from-blue-600 to-blue-800 text-white py-12">
+      <section className="market-grid market-heading text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center space-x-4 mb-4">
             <Link

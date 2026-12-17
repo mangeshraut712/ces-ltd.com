@@ -16,7 +16,7 @@ export default function TeamPage() {
 
 function TeamHero() {
   return (
-    <section className="bg-gradient-to-br from-blue-700 via-blue-600 to-blue-800 py-16 text-white">
+    <section className="market-grid market-heading text-white">
       <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 text-center sm:px-6 lg:px-8">
         <h1 className="text-4xl font-bold md:text-5xl">Meet the CES Team</h1>
         <p className="max-w-2xl text-blue-100">

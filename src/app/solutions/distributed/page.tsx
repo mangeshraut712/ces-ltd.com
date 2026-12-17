@@ -41,7 +41,7 @@ const RESOURCE_TABLE_ROWS = [
 
 function HeroSection() {
   return (
-    <section className="bg-gradient-to-br from-green-600 via-emerald-600 to-teal-600 py-20 text-white">
+    <section className="market-grid market-heading text-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
           <h1 className="mb-6 text-4xl font-bold md:text-6xl">Distributed Energy</h1>

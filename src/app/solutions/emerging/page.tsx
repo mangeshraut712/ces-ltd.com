@@ -91,7 +91,7 @@ const COMETS_MODELS = [
 
 function HeroSection() {
   return (
-    <section className="bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 py-20 text-white">
+    <section className="market-grid market-heading text-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
           <h1 className="mb-6 text-4xl font-bold md:text-6xl">Emerging Technologies</h1>
