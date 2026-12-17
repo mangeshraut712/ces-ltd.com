@@ -280,12 +280,14 @@ function normalizeModule(moduleRaw: unknown): InnovationModuleId | null {
     return null;
   }
 
-  const lower = moduleRaw.toLowerCase() as InnovationModuleId;
-  return lower in moduleConfigs ? (lower as InnovationModuleId) : null;
+  const lower = moduleRaw.toLowerCase();
+  // hasOwn, not "in": inherited names such as "constructor" are not modules.
+  return Object.hasOwn(moduleConfigs, lower) ? (lower as InnovationModuleId) : null;
 }
 
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => ({}))) as {
+  const rawBody: unknown = await req.json().catch(() => null);
+  const body = (rawBody && typeof rawBody === 'object' ? rawBody : {}) as {
     module?: string;
     context?: InnovationInsightContext;
   };
@@ -380,12 +382,12 @@ export async function POST(req: NextRequest) {
   }
 
   const summary = typeof parsed.summary === 'string' && parsed.summary.trim().length > 0 ? parsed.summary.trim() : fallbackPayload.summary;
-  const highlights = Array.isArray(parsed.highlights) && parsed.highlights.length > 0
-    ? parsed.highlights.map(item => String(item).trim()).filter(Boolean)
-    : fallbackPayload.highlights;
-  const actions = Array.isArray(parsed.actions) && parsed.actions.length > 0
-    ? parsed.actions.map(item => String(item).trim()).filter(Boolean)
-    : fallbackPayload.actions;
+  const cleanList = (value: unknown) =>
+    Array.isArray(value) ? value.map(item => String(item).trim()).filter(Boolean) : [];
+  const parsedHighlights = cleanList(parsed.highlights);
+  const parsedActions = cleanList(parsed.actions);
+  const highlights = parsedHighlights.length > 0 ? parsedHighlights : fallbackPayload.highlights;
+  const actions = parsedActions.length > 0 ? parsedActions : fallbackPayload.actions;
   const metadata = parsed.metadata && typeof parsed.metadata === 'object'
     ? parsed.metadata
     : fallbackPayload.metadata ?? {};
