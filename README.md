@@ -171,7 +171,7 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 ## 📦 Installation & Setup
 
 ### **Prerequisites**
-- **Node.js 22.22.3+ within 22.x or 24.8 through 26.x** with npm 10.4+
+- **Node.js 22+ and npm 10.4+**. Use a version matching `^22.22.3 || >=24.8.0 <27` from `package.json`.
 - **npm/yarn/pnpm** - Package manager of choice
 - **Git** - Version control system
 
