@@ -171,14 +171,14 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 ## 📦 Installation & Setup
 
 ### **Prerequisites**
-- **Node.js 22+** (`engines`: `>=22.0.0 <27`) with npm 10.4+
+- **Node.js 22.22.3+ within 22.x or 24.8 through 26.x** with npm 10.4+
 - **npm/yarn/pnpm** - Package manager of choice
 - **Git** - Version control system
 
 ### **Database Setup (Vercel Postgres + Neon)**
 
 #### **Step 1: Create Database**
-1. Go to [Vercel Dashboard](https://vercel.com/dashboard)
+1. Go to [Vercel](https://vercel.com/) and open your dashboard
 2. Navigate to your project → **Storage** tab
 3. Click **Create Database** → Select **Postgres**
 4. Choose your database name (e.g., `ces-ltd-db`)
@@ -230,7 +230,7 @@ ORDER BY created_at DESC;
 ```bash
 # Clone the repository
 git clone https://github.com/mangeshraut712/ces-ltd.com.git
-cd ces-ltd-prototype
+cd ces-ltd.com
 
 # Install dependencies
 npm install
