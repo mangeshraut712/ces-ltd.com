@@ -2,16 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-import { addLanguageResources, changeLanguage, getI18nInstance, supportedLanguages } from '@/i18n/config';
-import {
-  getCachedTranslationsForLang,
-  hydrateCacheFromStorage,
-  isCachedTranslationCurrent,
-  setCachedTranslations,
-} from '@/i18n/cache';
-import { getRegisteredTranslationEntries } from '@/i18n/registry';
+import { changeLanguage, supportedLanguages } from '@/i18n/config';
+import { syncLanguageTranslations } from '@/i18n/sync';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
-import { withBasePath } from '@/lib/basePath';
 
 export default function LanguageSwitcher() {
   const { i18n } = useAppTranslation();
@@ -38,59 +31,8 @@ export default function LanguageSwitcher() {
         return;
       }
 
-      const i18nInstance = getI18nInstance();
-
-      hydrateCacheFromStorage(lang);
-
-      const registryEntries = getRegisteredTranslationEntries();
-      // Keep every cached string, including keys that register only after later UI mounts.
-      const mergedTranslations: Record<string, string> = Object.fromEntries(
-        getCachedTranslationsForLang(lang).entries(),
-      );
-      const pending = registryEntries.filter(
-        entry => !isCachedTranslationCurrent(lang, entry.key, entry.text),
-      );
-
-      if (pending.length > 0) {
-        try {
-          const response = await fetch(withBasePath('/api/translate'), {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              targetLanguage: lang,
-              entries: pending,
-            }),
-          });
-
-          if (response.ok) {
-            const payload = (await response.json()) as { translations: Record<string, string> };
-            const newTranslations = payload.translations ?? {};
-            const accepted: Record<string, string> = {};
-            const sources: Record<string, string> = {};
-            pending.forEach(entry => {
-              const translated = newTranslations[entry.key];
-              if (typeof translated === 'string' && translated.length > 0) {
-                accepted[entry.key] = translated;
-                sources[entry.key] = entry.text;
-              }
-            });
-            if (Object.keys(accepted).length > 0) {
-              setCachedTranslations(lang, accepted, sources);
-              Object.assign(mergedTranslations, accepted);
-            }
-          } else {
-            console.warn('Translation request failed with status', response.status);
-          }
-        } catch (error) {
-          console.warn('Translation request failed', error);
-        }
-      }
-
-      if (Object.keys(mergedTranslations).length > 0) {
-        addLanguageResources(lang, mergedTranslations);
-      }
-
-      await i18nInstance.changeLanguage(lang);
+      await syncLanguageTranslations(lang);
+      await changeLanguage(lang);
       setCurrentLanguage(lang);
     } finally {
       setLoading(false);

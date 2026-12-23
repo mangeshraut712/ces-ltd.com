@@ -85,6 +85,40 @@ it('keeps a legacy cached translation when the refresh request fails', async () 
   expect(getI18nInstance().t('greeting')).toBe('Bonjour');
 });
 
+it('retranslates a late-registered key after its English source text changes', async () => {
+  localStorage.setItem(
+    'ces-translations:fr',
+    JSON.stringify({
+      greeting: { source: 'Hello', value: 'Bonjour' },
+      'chatbot.send': { source: 'Send', value: 'Envoyer' },
+    }),
+  );
+  registerTranslationKey('greeting', 'Hello');
+  const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
+    new Response(JSON.stringify({ translations: { 'chatbot.send': 'Envoyer le message' } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
+  const select = screen.getByRole('combobox') as HTMLSelectElement;
+  fireEvent.change(select, { target: { value: 'fr' } });
+
+  await waitFor(() => expect(select.value).toBe('fr'));
+  expect(getI18nInstance().t('chatbot.send')).toBe('Envoyer');
+
+  registerTranslationKey('chatbot.send', 'Send message');
+  await waitFor(() => expect(getI18nInstance().t('chatbot.send')).toBe('Envoyer le message'));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const request = fetchMock.mock.calls[0]?.[1];
+  expect(JSON.parse(String(request?.body))).toEqual({
+    targetLanguage: 'fr',
+    entries: [{ key: 'chatbot.send', text: 'Send message' }],
+  });
+});
+
 it('switches language using memory translations when persistent storage is blocked', async () => {
   registerTranslationKey('greeting', 'Hello');
   setCachedTranslation('fr', 'greeting', 'Bonjour', 'Hello');
