@@ -198,7 +198,7 @@ it('does not restore a previous language after a newer selection', async () => {
   expect(select.value).toBe('es');
 });
 
-it('does not let a slower earlier refresh overwrite a newer translation', async () => {
+it('queues a late-registered retranslation behind the in-flight refresh', async () => {
   registerTranslationKey('greeting', 'Hello');
   const releases: Array<(value: Response) => void> = [];
   const fetchMock = vi.fn<typeof fetch>().mockImplementation(
@@ -214,6 +214,9 @@ it('does not let a slower earlier refresh overwrite a newer translation', async 
   await waitFor(() => expect(releases).toHaveLength(1));
 
   registerTranslationKey('greeting', 'Hello there');
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(releases).toHaveLength(1);
+
   releases[0]?.(
     new Response(JSON.stringify({ translations: { greeting: 'Bonjour' } }), {
       status: 200,
