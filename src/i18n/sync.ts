@@ -12,6 +12,7 @@ import { getRegisteredTranslationEntries } from './registry';
 
 let requestedLanguage = 'en';
 let requestGeneration = 0;
+const languageSyncChains = new Map<string, Promise<void>>();
 
 export function requestLanguage(lang: string) {
   requestedLanguage = lang;
@@ -25,6 +26,10 @@ export function getLanguageRequestGeneration() {
 
 function isCurrentLanguageRequest(generation: number, lang: string) {
   return requestGeneration === generation && requestedLanguage === lang;
+}
+
+function isCurrentSync(generation: number, lang: string) {
+  return isCurrentLanguageRequest(generation, lang);
 }
 
 async function fetchPendingTranslations(
@@ -42,7 +47,7 @@ async function fetchPendingTranslations(
 
   if (!response.ok) {
     console.warn('Translation request failed with status', response.status);
-    return {};
+    return { accepted: {}, sources: {} };
   }
 
   const payload = (await response.json()) as { translations: Record<string, string> };
@@ -58,14 +63,10 @@ async function fetchPendingTranslations(
     }
   });
 
-  if (Object.keys(accepted).length > 0) {
-    setCachedTranslations(lang, accepted, sources);
-  }
-
-  return accepted;
+  return { accepted, sources };
 }
 
-async function syncLanguageTranslationsNow(lang: string) {
+async function syncLanguageTranslationsNow(lang: string, generation: number) {
   if (lang === 'en') {
     return;
   }
@@ -88,9 +89,12 @@ async function syncLanguageTranslationsNow(lang: string) {
 
   if (pending.length > 0) {
     try {
-      const accepted = await fetchPendingTranslations(lang, pending);
-      if (requestedLanguage !== lang) {
+      const { accepted, sources } = await fetchPendingTranslations(lang, pending);
+      if (!isCurrentSync(generation, lang)) {
         return;
+      }
+      if (Object.keys(accepted).length > 0) {
+        setCachedTranslations(lang, accepted, sources);
       }
       Object.assign(mergedTranslations, accepted);
     } catch (error) {
@@ -98,7 +102,7 @@ async function syncLanguageTranslationsNow(lang: string) {
     }
   }
 
-  if (requestedLanguage !== lang) {
+  if (!isCurrentSync(generation, lang)) {
     return;
   }
 
@@ -108,7 +112,14 @@ async function syncLanguageTranslationsNow(lang: string) {
 }
 
 export function syncLanguageTranslations(lang: string) {
-  return syncLanguageTranslationsNow(lang);
+  const generation = requestGeneration;
+  const previous = languageSyncChains.get(lang) ?? Promise.resolve();
+  const run = previous.then(() => syncLanguageTranslationsNow(lang, generation));
+  languageSyncChains.set(
+    lang,
+    run.catch(() => undefined),
+  );
+  return run;
 }
 
 export function scheduleRegisteredTranslationSync() {

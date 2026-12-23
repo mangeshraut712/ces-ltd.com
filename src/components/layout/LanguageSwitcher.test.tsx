@@ -198,6 +198,40 @@ it('does not restore a previous language after a newer selection', async () => {
   expect(select.value).toBe('es');
 });
 
+it('does not let a slower earlier refresh overwrite a newer translation', async () => {
+  registerTranslationKey('greeting', 'Hello');
+  const releases: Array<(value: Response) => void> = [];
+  const fetchMock = vi.fn<typeof fetch>().mockImplementation(
+    () =>
+      new Promise<Response>(resolve => {
+        releases.push(resolve);
+      }),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'fr' } });
+  await waitFor(() => expect(releases).toHaveLength(1));
+
+  registerTranslationKey('greeting', 'Hello there');
+  releases[0]?.(
+    new Response(JSON.stringify({ translations: { greeting: 'Bonjour' } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  await waitFor(() => expect(releases).toHaveLength(2));
+
+  releases[1]?.(
+    new Response(JSON.stringify({ translations: { greeting: 'Bonjour a tous' } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  await waitFor(() => expect(getI18nInstance().t('greeting')).toBe('Bonjour a tous'));
+  expect(getI18nInstance().language).toBe('fr');
+});
+
 it('switches language using memory translations when persistent storage is blocked', async () => {
   registerTranslationKey('greeting', 'Hello');
   setCachedTranslation('fr', 'greeting', 'Bonjour', 'Hello');
