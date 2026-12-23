@@ -16,6 +16,23 @@ it('filters Analyst without including Senior Analyst titles', () => {
 
   expect(screen.getByText('Wesley Gibson')).toBeTruthy();
   expect(screen.queryByText('Rohit Bhide')).toBeNull();
+  expect(screen.queryByText('Alex Bykovsky')).toBeNull();
+  expect(screen.queryByText('Michael Volpe')).toBeNull();
+  expect(screen.queryByText('Ram Kishore Sankaralingam')).toBeNull();
+  expect(screen.queryByText('Trung Minh Nguyen')).toBeNull();
+});
+
+it('filters Senior Analyst including abbreviated and non-contiguous titles', () => {
+  render(<ExpertsPage />);
+
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'senior analyst' } });
+
+  expect(screen.getByText('Rohit Bhide')).toBeTruthy();
+  expect(screen.getByText('Alex Bykovsky')).toBeTruthy();
+  expect(screen.getByText('Michael Volpe')).toBeTruthy();
+  expect(screen.getByText('Ram Kishore Sankaralingam')).toBeTruthy();
+  expect(screen.getByText('Trung Minh Nguyen')).toBeTruthy();
+  expect(screen.queryByText('Wesley Gibson')).toBeNull();
 });
 
 it('filters Manager without including Assistant Manager titles', () => {

@@ -412,21 +412,58 @@ export const positionHierarchy = [
   'Analyst',
 ];
 
-/** Longest hierarchy label wins so "Assistant Manager" is not ranked as "Manager". */
-export function positionRank(role: string): number {
-  const lower = role.toLowerCase();
+const DOMAIN_LABELS = new Set(['Technology']);
+
+function normalizeRole(role: string): string {
+  return role.toLowerCase().replace(/\bsr\.?(?=\s|$)/g, 'senior');
+}
+
+function hasLabel(role: string, label: string): boolean {
+  const escaped = label.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`).test(role);
+}
+
+function bestLabelRank(role: string, labels: readonly string[]): number {
   let bestIndex = -1;
   let bestLength = -1;
 
-  positionHierarchy.forEach((position, index) => {
-    const label = position.toLowerCase();
-    if (lower.includes(label) && label.length > bestLength) {
-      bestIndex = index;
+  labels.forEach(label => {
+    if (hasLabel(role, label) && label.length > bestLength) {
+      bestIndex = positionHierarchy.indexOf(label);
       bestLength = label.length;
     }
   });
 
   return bestIndex;
+}
+
+function isSeniorAnalystRole(role: string): boolean {
+  return /\bsenior\b/.test(role) && /\banalyst\b/.test(role);
+}
+
+/**
+ * Match job titles before domain fallbacks so "Technology" cannot override "Analyst".
+ * Among titles, the longest label wins ("Senior Analyst" over "Analyst",
+ * "Assistant Manager" over "Manager", "Vice President" over a shorter substring).
+ * Senior analyst variants such as "Sr. Analyst" and "Senior Programmer Analyst"
+ * classify as Senior Analyst.
+ */
+export function positionRank(role: string): number {
+  const normalized = normalizeRole(role);
+  const titleLabels = positionHierarchy.filter(label => !DOMAIN_LABELS.has(label));
+  const titleRank = bestLabelRank(normalized, titleLabels);
+  const analystRank = positionHierarchy.indexOf('Analyst');
+  const seniorAnalystRank = positionHierarchy.indexOf('Senior Analyst');
+
+  if (isSeniorAnalystRole(normalized) && (titleRank === analystRank || titleRank < 0)) {
+    return seniorAnalystRank;
+  }
+
+  if (titleRank >= 0) {
+    return titleRank;
+  }
+
+  return bestLabelRank(normalized, [...DOMAIN_LABELS]);
 }
 
 export function matchesPositionFilter(role: string, filterPosition: string): boolean {
