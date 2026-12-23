@@ -411,3 +411,29 @@ export const positionHierarchy = [
   'System Operator',
   'Analyst',
 ];
+
+/** Longest hierarchy label wins so "Assistant Manager" is not ranked as "Manager". */
+export function positionRank(role: string): number {
+  const lower = role.toLowerCase();
+  let bestIndex = -1;
+  let bestLength = -1;
+
+  positionHierarchy.forEach((position, index) => {
+    const label = position.toLowerCase();
+    if (lower.includes(label) && label.length > bestLength) {
+      bestIndex = index;
+      bestLength = label.length;
+    }
+  });
+
+  return bestIndex;
+}
+
+export function matchesPositionFilter(role: string, filterPosition: string): boolean {
+  if (!filterPosition) {
+    return true;
+  }
+
+  const rank = positionRank(role);
+  return rank >= 0 && positionHierarchy[rank].toLowerCase() === filterPosition.toLowerCase();
+}
