@@ -47,6 +47,44 @@ it('retranslates a cached key after its English source text changes', async () =
   expect(getI18nInstance().t('greeting')).toBe('Au revoir');
 });
 
+it('installs cached translations for keys that are not registered yet', async () => {
+  localStorage.setItem(
+    'ces-translations:fr',
+    JSON.stringify({
+      greeting: { source: 'Hello', value: 'Bonjour' },
+      'chatbot.send': { source: 'Send', value: 'Envoyer' },
+    }),
+  );
+  registerTranslationKey('greeting', 'Hello');
+  const fetchMock = vi.fn();
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
+  const select = screen.getByRole('combobox') as HTMLSelectElement;
+  fireEvent.change(select, { target: { value: 'fr' } });
+
+  await waitFor(() => expect(select.value).toBe('fr'));
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(getI18nInstance().t('greeting')).toBe('Bonjour');
+  expect(getI18nInstance().t('chatbot.send')).toBe('Envoyer');
+});
+
+it('keeps a legacy cached translation when the refresh request fails', async () => {
+  localStorage.setItem('ces-translations:fr', JSON.stringify({ greeting: 'Bonjour' }));
+  registerTranslationKey('greeting', 'Hello');
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('nope', { status: 503 }));
+  vi.stubGlobal('fetch', fetchMock);
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
+  const select = screen.getByRole('combobox') as HTMLSelectElement;
+  fireEvent.change(select, { target: { value: 'fr' } });
+
+  await waitFor(() => expect(select.value).toBe('fr'));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(getI18nInstance().t('greeting')).toBe('Bonjour');
+});
+
 it('switches language using memory translations when persistent storage is blocked', async () => {
   registerTranslationKey('greeting', 'Hello');
   setCachedTranslation('fr', 'greeting', 'Bonjour', 'Hello');

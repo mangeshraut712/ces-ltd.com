@@ -116,6 +116,10 @@ export function hydrateCacheFromStorage(lang: string) {
 
     const stored = languageCache(lang);
     Object.entries(parsed).forEach(([key, raw]) => {
+      // Keep a newer in-memory entry when persistence previously failed.
+      if (stored.has(key)) {
+        return;
+      }
       const entry = readStoredEntry(raw);
       if (entry) {
         stored.set(key, entry);

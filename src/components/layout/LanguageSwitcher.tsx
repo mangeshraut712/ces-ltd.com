@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { addLanguageResources, changeLanguage, getI18nInstance, supportedLanguages } from '@/i18n/config';
 import {
-  getCachedTranslation,
+  getCachedTranslationsForLang,
   hydrateCacheFromStorage,
   isCachedTranslationCurrent,
   setCachedTranslations,
@@ -43,17 +43,13 @@ export default function LanguageSwitcher() {
       hydrateCacheFromStorage(lang);
 
       const registryEntries = getRegisteredTranslationEntries();
-      const mergedTranslations: Record<string, string> = {};
-      const pending = registryEntries.filter(entry => {
-        if (!isCachedTranslationCurrent(lang, entry.key, entry.text)) {
-          return true;
-        }
-        const cached = getCachedTranslation(lang, entry.key);
-        if (cached) {
-          mergedTranslations[entry.key] = cached;
-        }
-        return false;
-      });
+      // Keep every cached string, including keys that register only after later UI mounts.
+      const mergedTranslations: Record<string, string> = Object.fromEntries(
+        getCachedTranslationsForLang(lang).entries(),
+      );
+      const pending = registryEntries.filter(
+        entry => !isCachedTranslationCurrent(lang, entry.key, entry.text),
+      );
 
       if (pending.length > 0) {
         try {
