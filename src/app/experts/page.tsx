@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
-import { expertProfiles, positionHierarchy } from '@/lib/expertProfiles';
+import { expertProfiles, matchesPositionFilter, positionHierarchy, positionRank } from '@/lib/expertProfiles';
 
 export default function ExpertsPage() {
   const [searchTerm, setSearchTerm] = useState('');
@@ -15,8 +15,7 @@ export default function ExpertsPage() {
       const matchesSearch =
         expert.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         expert.role.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesPosition =
-        !filterPosition || expert.role.toLowerCase().includes(filterPosition.toLowerCase());
+      const matchesPosition = matchesPositionFilter(expert.role, filterPosition);
 
       return matchesSearch && matchesPosition;
     });
@@ -26,14 +25,11 @@ export default function ExpertsPage() {
         return a.name.localeCompare(b.name);
       }
 
-      const aIndex = positionHierarchy.findIndex(pos =>
-        a.role.toLowerCase().includes(pos.toLowerCase()),
-      );
-      const bIndex = positionHierarchy.findIndex(pos =>
-        b.role.toLowerCase().includes(pos.toLowerCase()),
-      );
+      const unmatchedRank = positionHierarchy.length;
+      const aIndex = positionRank(a.role);
+      const bIndex = positionRank(b.role);
 
-      return aIndex - bIndex;
+      return (aIndex < 0 ? unmatchedRank : aIndex) - (bIndex < 0 ? unmatchedRank : bIndex);
     });
   }, [filterPosition, searchTerm, sortBy]);
 
