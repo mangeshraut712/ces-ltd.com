@@ -70,4 +70,31 @@ describe('translation cache with optional browser storage', () => {
     cache.setCachedTranslations('fr', { greeting: 'Bonjour' });
     expect(cache.getCachedTranslation('fr', 'greeting')).toBe('Bonjour');
   });
+
+  it('treats a cached translation as stale when the English source text changes', async () => {
+    const cache = await import('./cache');
+    cache.setCachedTranslations('fr', { greeting: 'Bonjour' }, { greeting: 'Hello' });
+    expect(cache.isCachedTranslationCurrent('fr', 'greeting', 'Hello')).toBe(true);
+    expect(cache.isCachedTranslationCurrent('fr', 'greeting', 'Goodbye')).toBe(false);
+  });
+
+  it('does not treat a legacy cache entry without source text as current', async () => {
+    const cache = await import('./cache');
+    localStorage.setItem('ces-translations:fr', JSON.stringify({ greeting: 'Bonjour' }));
+    cache.hydrateCacheFromStorage('fr');
+    expect(cache.getCachedTranslation('fr', 'greeting')).toBe('Bonjour');
+    expect(cache.isCachedTranslationCurrent('fr', 'greeting', 'Hello')).toBe(false);
+  });
+
+  it('does not overwrite a newer in-memory translation with an older stored snapshot', async () => {
+    const cache = await import('./cache');
+    localStorage.setItem('ces-translations:fr', JSON.stringify({ greeting: 'Bonjour' }));
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Quota exceeded', 'QuotaExceededError');
+    });
+    cache.setCachedTranslations('fr', { greeting: 'Au revoir' }, { greeting: 'Goodbye' });
+    cache.hydrateCacheFromStorage('fr');
+    expect(cache.getCachedTranslation('fr', 'greeting')).toBe('Au revoir');
+    expect(cache.isCachedTranslationCurrent('fr', 'greeting', 'Goodbye')).toBe(true);
+  });
 });

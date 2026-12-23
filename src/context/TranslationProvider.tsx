@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import { getI18nInstance } from '@/i18n/config';
+import { subscribeTranslationRegistry } from '@/i18n/registry';
+import { scheduleRegisteredTranslationSync } from '@/i18n/sync';
 
 interface TranslationProviderProps {
   children: React.ReactNode;
@@ -12,6 +14,8 @@ interface TranslationProviderProps {
 export default function TranslationProvider({ children }: TranslationProviderProps) {
   const i18n = getI18nInstance();
   const [ready, setReady] = useState(() => i18n.isInitialized);
+
+  useEffect(() => subscribeTranslationRegistry(scheduleRegisteredTranslationSync), []);
 
   useEffect(() => {
     if (i18n.isInitialized) {
