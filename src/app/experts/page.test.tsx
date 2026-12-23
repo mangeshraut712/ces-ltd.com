@@ -35,6 +35,17 @@ it('filters Senior Analyst including abbreviated and non-contiguous titles', () 
   expect(screen.queryByText('Wesley Gibson')).toBeNull();
 });
 
+it('filters Technology to untitled Technologies roles', () => {
+  render(<ExpertsPage />);
+
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'technology' } });
+
+  expect(screen.getByText('Vishal Morab')).toBeTruthy();
+  expect(screen.queryByText('Ram Kishore Sankaralingam')).toBeNull();
+  expect(screen.queryByText('Jim Sloan')).toBeNull();
+  expect(screen.queryByText('Aditya Prasad Palavai')).toBeNull();
+});
+
 it('filters Manager without including Assistant Manager titles', () => {
   render(<ExpertsPage />);
 

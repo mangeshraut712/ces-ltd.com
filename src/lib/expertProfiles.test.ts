@@ -26,6 +26,14 @@ describe('positionRank', () => {
   it('returns -1 when no hierarchy label matches', () => {
     expect(positionRank('Legal Counsel')).toBe(-1);
   });
+
+  it('uses Technology as a fallback for untitled Technologies roles', () => {
+    expect(positionHierarchy[positionRank('Sales & Business Development, Emerging Technologies')]).toBe('Technology');
+    expect(matchesPositionFilter('Sales & Business Development, Emerging Technologies', 'technology')).toBe(true);
+    expect(positionHierarchy[positionRank('Sr. Analyst - Emerging Technology (NA)')]).toBe('Senior Analyst');
+    expect(matchesPositionFilter('Sr. Analyst - Emerging Technology (NA)', 'technology')).toBe(false);
+    expect(positionHierarchy[positionRank('Consultant - Emerging Technologies')]).toBe('Consultant');
+  });
 });
 
 describe('matchesPositionFilter', () => {

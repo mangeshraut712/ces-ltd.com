@@ -419,6 +419,10 @@ function normalizeRole(role: string): string {
 }
 
 function hasLabel(role: string, label: string): boolean {
+  if (label.toLowerCase() === 'technology') {
+    return /\btechnolog(?:y|ies)\b/.test(role);
+  }
+
   const escaped = label.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`\\b${escaped}\\b`).test(role);
 }
@@ -446,7 +450,8 @@ function isSeniorAnalystRole(role: string): boolean {
  * Among titles, the longest label wins ("Senior Analyst" over "Analyst",
  * "Assistant Manager" over "Manager", "Vice President" over a shorter substring).
  * Senior analyst variants such as "Sr. Analyst" and "Senior Programmer Analyst"
- * classify as Senior Analyst.
+ * classify as Senior Analyst. Untitled roles that mention Technology or
+ * Technologies still fall back to the Technology label.
  */
 export function positionRank(role: string): number {
   const normalized = normalizeRole(role);
