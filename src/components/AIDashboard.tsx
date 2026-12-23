@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback, ChangeEvent, useMemo } from 'react';
+import { useState, useEffect, useCallback, ChangeEvent, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } from 'recharts';
 import { useDashboardSettings } from '@/context/DashboardSettingsContext';
@@ -312,6 +312,7 @@ export default function AIDashboard() {
   const [lastError, setLastError] = useState<string | null>(null);
   const [selectedRegionId, setSelectedRegionId] = useState<string>(defaultRegion.id);
   const [selectedLocationId, setSelectedLocationId] = useState<string>(defaultLocation.id);
+  const analysisAbortRef = useRef<AbortController | null>(null);
 
   const { convertTemperature, temperatureSuffix, dashboardSettings } = useDashboardSettings();
 
@@ -345,10 +346,29 @@ export default function AIDashboard() {
       return;
     }
 
+    analysisAbortRef.current?.abort();
+    const controller = new AbortController();
+    analysisAbortRef.current = controller;
+
     setIsAnalyzing(true);
-    await new Promise(resolve => setTimeout(resolve, 2000));
 
     try {
+      await new Promise<void>((resolve, reject) => {
+        const timeoutId = setTimeout(() => {
+          controller.signal.removeEventListener('abort', onAbort);
+          resolve();
+        }, 2000);
+        const onAbort = () => {
+          clearTimeout(timeoutId);
+          reject(new DOMException('The operation was aborted.', 'AbortError'));
+        };
+        if (controller.signal.aborted) {
+          onAbort();
+          return;
+        }
+        controller.signal.addEventListener('abort', onAbort, { once: true });
+      });
+
       setLastError(null);
       setAnalysisSource('unknown');
       setPersonalizedSuggestions([]);
@@ -366,8 +386,13 @@ export default function AIDashboard() {
           },
           energyFocus: selectedMetric,
         }),
+        signal: controller.signal,
       });
       const data = await response.json();
+      if (controller.signal.aborted || analysisAbortRef.current !== controller) {
+        return;
+      }
+
       const suggestions = Array.isArray(data.suggestions)
         ? data.suggestions
         : typeof data.suggestions === 'string'
@@ -403,6 +428,12 @@ export default function AIDashboard() {
       );
       setAnalysisTimestamp(new Date().toISOString());
     } catch (error) {
+      if ((error as Error)?.name === 'AbortError' || controller.signal.aborted) {
+        return;
+      }
+      if (analysisAbortRef.current !== controller) {
+        return;
+      }
       console.error('AI analysis failed:', error);
       setPersonalizedSuggestions([
         'AI analysis temporarily unavailable. Using cached predictions.',
@@ -416,9 +447,12 @@ export default function AIDashboard() {
       setPersonaBriefing(
         'Fallback persona guidance active. Review stored playbooks and monitor engagement dashboards manually.',
       );
+    } finally {
+      // A superseded request must not clear the analyzing flag owned by the newer request.
+      if (analysisAbortRef.current === controller) {
+        setIsAnalyzing(false);
+      }
     }
-
-    setIsAnalyzing(false);
   }, [selectedMetric, selectedLocation]);
 
   useEffect(() => {
@@ -426,6 +460,10 @@ export default function AIDashboard() {
       await runAIAnalysis();
     };
     performAnalysis();
+
+    return () => {
+      analysisAbortRef.current?.abort();
+    };
   }, [runAIAnalysis]);
 
   const getChartData = () => {
