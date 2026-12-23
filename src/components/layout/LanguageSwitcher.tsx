@@ -3,7 +3,12 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { addLanguageResources, changeLanguage, getI18nInstance, supportedLanguages } from '@/i18n/config';
-import { getCachedTranslationsForLang, hydrateCacheFromStorage, setCachedTranslations } from '@/i18n/cache';
+import {
+  getCachedTranslation,
+  hydrateCacheFromStorage,
+  isCachedTranslationCurrent,
+  setCachedTranslations,
+} from '@/i18n/cache';
 import { getRegisteredTranslationEntries } from '@/i18n/registry';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 import { withBasePath } from '@/lib/basePath';
@@ -38,10 +43,17 @@ export default function LanguageSwitcher() {
       hydrateCacheFromStorage(lang);
 
       const registryEntries = getRegisteredTranslationEntries();
-      const cached = getCachedTranslationsForLang(lang);
-      let mergedTranslations: Record<string, string> = Object.fromEntries(cached.entries());
-
-      const pending = registryEntries.filter(entry => !cached.has(entry.key));
+      const mergedTranslations: Record<string, string> = {};
+      const pending = registryEntries.filter(entry => {
+        if (!isCachedTranslationCurrent(lang, entry.key, entry.text)) {
+          return true;
+        }
+        const cached = getCachedTranslation(lang, entry.key);
+        if (cached) {
+          mergedTranslations[entry.key] = cached;
+        }
+        return false;
+      });
 
       if (pending.length > 0) {
         try {
@@ -57,12 +69,18 @@ export default function LanguageSwitcher() {
           if (response.ok) {
             const payload = (await response.json()) as { translations: Record<string, string> };
             const newTranslations = payload.translations ?? {};
-            if (Object.keys(newTranslations).length > 0) {
-              setCachedTranslations(lang, newTranslations);
-              mergedTranslations = {
-                ...mergedTranslations,
-                ...newTranslations,
-              };
+            const accepted: Record<string, string> = {};
+            const sources: Record<string, string> = {};
+            pending.forEach(entry => {
+              const translated = newTranslations[entry.key];
+              if (typeof translated === 'string' && translated.length > 0) {
+                accepted[entry.key] = translated;
+                sources[entry.key] = entry.text;
+              }
+            });
+            if (Object.keys(accepted).length > 0) {
+              setCachedTranslations(lang, accepted, sources);
+              Object.assign(mergedTranslations, accepted);
             }
           } else {
             console.warn('Translation request failed with status', response.status);

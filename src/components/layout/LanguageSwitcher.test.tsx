@@ -22,9 +22,34 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('retranslates a cached key after its English source text changes', async () => {
+  localStorage.setItem('ces-translations:fr', JSON.stringify({ greeting: 'Bonjour' }));
+  registerTranslationKey('greeting', 'Goodbye');
+  const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () =>
+    new Response(JSON.stringify({ translations: { greeting: 'Au revoir' } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
+  const select = screen.getByRole('combobox') as HTMLSelectElement;
+  fireEvent.change(select, { target: { value: 'fr' } });
+
+  await waitFor(() => expect(select.value).toBe('fr'));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const request = fetchMock.mock.calls[0]?.[1];
+  expect(JSON.parse(String(request?.body))).toEqual({
+    targetLanguage: 'fr',
+    entries: [{ key: 'greeting', text: 'Goodbye' }],
+  });
+  expect(getI18nInstance().t('greeting')).toBe('Au revoir');
+});
+
 it('switches language using memory translations when persistent storage is blocked', async () => {
   registerTranslationKey('greeting', 'Hello');
-  setCachedTranslation('fr', 'greeting', 'Bonjour');
+  setCachedTranslation('fr', 'greeting', 'Bonjour', 'Hello');
   const fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
   vi.spyOn(console, 'warn').mockImplementation(() => {});

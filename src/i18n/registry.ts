@@ -6,9 +6,7 @@ export function registerTranslationKey(key: string, defaultValue: string) {
   if (!key) {
     return;
   }
-  if (!registry.has(key)) {
-    registry.set(key, defaultValue);
-  }
+  registry.set(key, defaultValue);
 }
 
 export function getRegisteredTranslationEntries() {
