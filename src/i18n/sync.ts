@@ -12,7 +12,7 @@ import { getRegisteredTranslationEntries } from './registry';
 
 let requestedLanguage = 'en';
 let requestGeneration = 0;
-const languageSyncChains = new Map<string, Promise<void>>();
+const languageSyncChains = new Map<string, { generation: number; promise: Promise<void> }>();
 
 export function requestLanguage(lang: string) {
   requestedLanguage = lang;
@@ -113,12 +113,15 @@ async function syncLanguageTranslationsNow(lang: string, generation: number) {
 
 export function syncLanguageTranslations(lang: string) {
   const generation = requestGeneration;
-  const previous = languageSyncChains.get(lang) ?? Promise.resolve();
-  const run = previous.then(() => syncLanguageTranslationsNow(lang, generation));
-  languageSyncChains.set(
-    lang,
-    run.catch(() => undefined),
-  );
+  const previous = languageSyncChains.get(lang);
+  // A stale in-flight refresh must not block a later request for the same language.
+  const waitFor =
+    previous && previous.generation === generation ? previous.promise : Promise.resolve();
+  const run = waitFor.then(() => syncLanguageTranslationsNow(lang, generation));
+  languageSyncChains.set(lang, {
+    generation,
+    promise: run.catch(() => undefined),
+  });
   return run;
 }
 

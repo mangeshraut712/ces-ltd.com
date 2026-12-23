@@ -232,6 +232,45 @@ it('does not let a slower earlier refresh overwrite a newer translation', async 
   expect(getI18nInstance().language).toBe('fr');
 });
 
+it('does not let a stalled earlier refresh block returning to that language', async () => {
+  registerTranslationKey('greeting', 'Hello');
+  let releaseFirst: ((value: Response) => void) | undefined;
+  const fetchMock = vi.fn<typeof fetch>().mockImplementation(async () => {
+    if (!releaseFirst) {
+      return new Promise<Response>(resolve => {
+        releaseFirst = resolve;
+      });
+    }
+    return new Response(JSON.stringify({ translations: { greeting: 'Bonjour' } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
+  const select = screen.getByRole('combobox') as HTMLSelectElement;
+  fireEvent.change(select, { target: { value: 'fr' } });
+  await waitFor(() => expect(releaseFirst).toBeTypeOf('function'));
+
+  fireEvent.change(select, { target: { value: 'en' } });
+  await waitFor(() => expect(getI18nInstance().language).toBe('en'));
+
+  fireEvent.change(select, { target: { value: 'fr' } });
+  await waitFor(() => expect(select.value).toBe('fr'));
+  expect(select.disabled).toBe(false);
+  expect(getI18nInstance().t('greeting')).toBe('Bonjour');
+
+  releaseFirst?.(
+    new Response(JSON.stringify({ translations: { greeting: 'Salut' } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(getI18nInstance().t('greeting')).toBe('Bonjour');
+});
+
 it('switches language using memory translations when persistent storage is blocked', async () => {
   registerTranslationKey('greeting', 'Hello');
   setCachedTranslation('fr', 'greeting', 'Bonjour', 'Hello');
