@@ -10,7 +10,22 @@ import {
 import { addLanguageResources, changeLanguage, getI18nInstance } from './config';
 import { getRegisteredTranslationEntries } from './registry';
 
-let syncChain = Promise.resolve();
+let requestedLanguage = 'en';
+let requestGeneration = 0;
+
+export function requestLanguage(lang: string) {
+  requestedLanguage = lang;
+  requestGeneration += 1;
+  return requestGeneration;
+}
+
+export function getLanguageRequestGeneration() {
+  return requestGeneration;
+}
+
+function isCurrentLanguageRequest(generation: number, lang: string) {
+  return requestGeneration === generation && requestedLanguage === lang;
+}
 
 async function fetchPendingTranslations(
   lang: string,
@@ -73,10 +88,18 @@ async function syncLanguageTranslationsNow(lang: string) {
 
   if (pending.length > 0) {
     try {
-      Object.assign(mergedTranslations, await fetchPendingTranslations(lang, pending));
+      const accepted = await fetchPendingTranslations(lang, pending);
+      if (requestedLanguage !== lang) {
+        return;
+      }
+      Object.assign(mergedTranslations, accepted);
     } catch (error) {
       console.warn('Translation request failed', error);
     }
+  }
+
+  if (requestedLanguage !== lang) {
+    return;
   }
 
   if (Object.keys(mergedTranslations).length > 0) {
@@ -85,18 +108,20 @@ async function syncLanguageTranslationsNow(lang: string) {
 }
 
 export function syncLanguageTranslations(lang: string) {
-  const run = syncChain.then(() => syncLanguageTranslationsNow(lang));
-  syncChain = run.catch(() => undefined);
-  return run;
+  return syncLanguageTranslationsNow(lang);
 }
 
 export function scheduleRegisteredTranslationSync() {
-  const lang = getI18nInstance().language ?? 'en';
+  const lang = requestedLanguage;
+  const generation = requestGeneration;
   if (lang === 'en') {
     return;
   }
 
   void syncLanguageTranslations(lang).then(() => {
+    if (!isCurrentLanguageRequest(generation, lang)) {
+      return undefined;
+    }
     if ((getI18nInstance().language ?? 'en') === lang) {
       return changeLanguage(lang);
     }

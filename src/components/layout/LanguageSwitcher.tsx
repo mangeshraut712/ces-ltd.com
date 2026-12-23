@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { changeLanguage, supportedLanguages } from '@/i18n/config';
-import { syncLanguageTranslations } from '@/i18n/sync';
+import { getLanguageRequestGeneration, requestLanguage, syncLanguageTranslations } from '@/i18n/sync';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
 
 export default function LanguageSwitcher() {
@@ -25,6 +25,7 @@ export default function LanguageSwitcher() {
     setLoading(true);
 
     try {
+      const generation = requestLanguage(lang);
       if (lang === 'en') {
         await changeLanguage('en');
         setCurrentLanguage('en');
@@ -32,6 +33,9 @@ export default function LanguageSwitcher() {
       }
 
       await syncLanguageTranslations(lang);
+      if (getLanguageRequestGeneration() !== generation) {
+        return;
+      }
       await changeLanguage(lang);
       setCurrentLanguage(lang);
     } finally {
