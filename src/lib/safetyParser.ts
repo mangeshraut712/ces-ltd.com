@@ -5,11 +5,12 @@ export type SafetyResult = {
   reason?: string;
 };
 
+// Bound repeated scans of malformed model output while allowing multiple prose fragments.
 const MAX_RESCAN_STARTS = 64;
 const FENCED_JSON_PATTERN = /^```[a-zA-Z]*\s*([\s\S]*?)\s*```$/;
 
 /** Every balanced top-level {...} span, skipping braces inside JSON strings. */
-function balancedObjects(text: string): string[] {
+function balancedObjects(text: string, firstOnly = false): string[] {
   const spans: string[] = [];
   let depth = 0;
   let start = -1;
@@ -34,7 +35,10 @@ function balancedObjects(text: string): string[] {
       depth += 1;
     } else if (ch === '}' && depth > 0) {
       depth -= 1;
-      if (depth === 0) spans.push(text.slice(start, i + 1));
+      if (depth === 0) {
+        spans.push(text.slice(start, i + 1));
+        if (firstOnly) break;
+      }
     }
   }
   return spans;
@@ -55,11 +59,22 @@ function collectJsonCandidates(raw: string): string[] {
 
   // An unmatched quote in the prose ("the user wrote \"you people...") would
   // otherwise hide every brace after it, drop the verdict and fail open. Scan
-  // again from each opening brace so the string state restarts there.
-  let starts = 0;
-  for (let i = trimmed.indexOf('{', 1); i !== -1 && starts < MAX_RESCAN_STARTS; i = trimmed.indexOf('{', i + 1)) {
-    starts += 1;
-    candidates.push(...balancedObjects(trimmed.slice(i)));
+  // again, skipping complete JSON objects so nested examples are never
+  // reinterpreted as separate classifier decisions.
+  let cursor = 0;
+  for (let attempt = 0; attempt < MAX_RESCAN_STARTS; attempt += 1) {
+    const start = trimmed.indexOf('{', cursor);
+    if (start === -1) break;
+    cursor = start + 1;
+    const [candidate] = balancedObjects(trimmed.slice(start), true);
+    if (!candidate) continue;
+    try {
+      JSON.parse(candidate);
+    } catch {
+      continue;
+    }
+    candidates.push(candidate);
+    cursor = start + candidate.length;
   }
 
   return [...new Set(candidates)];

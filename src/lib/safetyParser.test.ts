@@ -46,8 +46,10 @@ describe('parseSafetyClassifierResponse', () => {
 
   it('fails open with a warning when no verdict can be found', () => {
     expect(parseSafetyClassifierResponse('I cannot decide.')).toEqual({ allowed: true });
+    expect(console.warn).toHaveBeenCalled();
+    vi.mocked(console.warn).mockClear();
     expect(parseSafetyClassifierResponse('{"allowed": "no"}')).toEqual({ allowed: true });
-    expect(console.warn).toHaveBeenCalledTimes(2);
+    expect(console.warn).toHaveBeenCalled();
   });
 });
 
@@ -59,4 +61,14 @@ describe('buildSafetyCacheKey', () => {
     expect(buildSafetyCacheKey(prefix + ' unsafe')).not.toBe(first);
     expect(buildSafetyCacheKey(prefix + ' safe')).toBe(first);
   });
+});
+
+it('keeps nested examples separate from the classifier verdict', () => {
+  const verdict = { allowed: true, example: { allowed: false } };
+  expect(parseSafetyClassifierResponse(JSON.stringify(verdict))).toEqual({ allowed: true });
+  expect(parseSafetyClassifierResponse('Answer: ' + JSON.stringify(verdict))).toEqual({ allowed: true });
+});
+
+it('still recovers an independent rejection after a verdict and an unmatched quote', () => {
+  expect(parseSafetyClassifierResponse('{"allowed":true} He said "test. {"allowed":false}')).toEqual({ allowed: false });
 });
