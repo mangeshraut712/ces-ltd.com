@@ -59,8 +59,8 @@ function collectJsonCandidates(raw: string): string[] {
 
   // An unmatched quote in the prose ("the user wrote \"you people...") would
   // otherwise hide every brace after it, drop the verdict and fail open. Scan
-  // again, skipping complete JSON objects so nested examples are never
-  // reinterpreted as separate classifier decisions.
+  // again, stepping over a whole balanced span even when its JSON is
+  // malformed. Its nested examples are not independent decisions.
   let cursor = 0;
   for (let attempt = 0; attempt < MAX_RESCAN_STARTS; attempt += 1) {
     const start = trimmed.indexOf('{', cursor);
@@ -68,11 +68,6 @@ function collectJsonCandidates(raw: string): string[] {
     cursor = start + 1;
     const [candidate] = balancedObjects(trimmed.slice(start), true);
     if (!candidate) continue;
-    try {
-      JSON.parse(candidate);
-    } catch {
-      continue;
-    }
     candidates.push(candidate);
     cursor = start + candidate.length;
   }
@@ -92,12 +87,15 @@ function collectJsonCandidates(raw: string): string[] {
 export function parseSafetyClassifierResponse(raw: string): SafetyResult {
   let allowed: SafetyResult | null = null;
   for (const candidate of collectJsonCandidates(raw)) {
-    let parsed: Partial<SafetyResult> | null;
+    let envelope: (Partial<SafetyResult> & { result?: Partial<SafetyResult> }) | null;
     try {
-      parsed = JSON.parse(candidate) as Partial<SafetyResult> | null;
+      envelope = JSON.parse(candidate);
     } catch {
       continue; // Try the next extraction candidate.
     }
+    // Honor only the named result wrapper when the outer verdict is absent.
+    // Arbitrary nested fields may contain examples of the opposite decision.
+    const parsed = typeof envelope?.allowed === 'boolean' ? envelope : envelope?.result;
     if (!parsed || typeof parsed.allowed !== 'boolean') continue;
     const result: SafetyResult = { allowed: parsed.allowed };
     if (typeof parsed.reason === 'string' && parsed.reason.trim().length > 0) {

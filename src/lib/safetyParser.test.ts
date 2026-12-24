@@ -72,3 +72,22 @@ it('keeps nested examples separate from the classifier verdict', () => {
 it('still recovers an independent rejection after a verdict and an unmatched quote', () => {
   expect(parseSafetyClassifierResponse('{"allowed":true} He said "test. {"allowed":false}')).toEqual({ allowed: false });
 });
+
+it('keeps nested examples inside balanced malformed fragments', () => {
+  const fragment = '{"allowed": true "example": {"allowed": false}}';
+  expect(parseSafetyClassifierResponse(fragment)).toEqual({ allowed: true });
+  expect(console.warn).toHaveBeenCalledOnce();
+  expect(parseSafetyClassifierResponse(fragment + ' {"allowed":false,"reason":"late"}')).toEqual({
+    allowed: false,
+    reason: 'late',
+  });
+});
+
+it('accepts an explicit result wrapper without interpreting arbitrary nested examples', () => {
+  expect(parseSafetyClassifierResponse('{"result":{"allowed":false,"reason":"spam"}}')).toEqual({
+    allowed: false,
+    reason: 'spam',
+  });
+  expect(parseSafetyClassifierResponse('{"allowed":true,"result":{"allowed":false}}')).toEqual({ allowed: true });
+  expect(parseSafetyClassifierResponse('{"example":{"allowed":false}}')).toEqual({ allowed: true });
+});
