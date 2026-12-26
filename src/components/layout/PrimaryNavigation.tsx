@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from '@/components/SiteImage';
 import { companyInfo, solutions } from '@/lib/cesData';
@@ -23,6 +23,47 @@ export default function PrimaryNavigation() {
   const { t, i18n } = useAppTranslation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const home = useRef<HTMLAnchorElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const desktop = window.matchMedia('(min-width: 80rem)');
+    const dismiss = () => {
+      // Hiding the mobile layout can blur its active control before the change event.
+      const active = document.activeElement;
+      if (active === document.body || active === toggle.current || panel.current?.contains(active)) {
+        const target = desktop.matches ? home : toggle;
+        target.current?.focus({ preventScroll: true });
+      }
+      setIsMobileMenuOpen(false);
+    };
+    const leave = (event: Event) => {
+      if (event.target instanceof Node && !toggle.current?.contains(event.target)
+          && !panel.current?.contains(event.target)) {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      dismiss();
+    };
+    document.addEventListener('keydown', escape);
+    document.addEventListener('focusin', leave);
+    document.addEventListener('pointerdown', leave);
+    window.addEventListener('popstate', dismiss);
+    desktop.addEventListener('change', dismiss);
+    return () => {
+      document.removeEventListener('keydown', escape);
+      document.removeEventListener('focusin', leave);
+      document.removeEventListener('pointerdown', leave);
+      window.removeEventListener('popstate', dismiss);
+      desktop.removeEventListener('change', dismiss);
+    };
+  }, [isMobileMenuOpen]);
+
   const currentLanguage = i18n.language ?? 'en';
   const wideSpacingLanguages = new Set(['en', 'ja', 'hi', 'ar']);
   const useWideSpacing = wideSpacingLanguages.has(currentLanguage);
@@ -39,6 +80,7 @@ export default function PrimaryNavigation() {
     <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/90 backdrop-blur supports-[backdrop-filter]:bg-white/80">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4 text-slate-900 sm:px-6 lg:px-8">
         <Link
+          ref={home}
           href="/"
           className="flex items-center gap-3"
           onClick={handleNavigate}
@@ -93,9 +135,13 @@ export default function PrimaryNavigation() {
         </div>
 
         <button
+          ref={toggle}
           type="button"
           className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white p-2 text-slate-700 shadow-sm hover:text-blue-600 xl:hidden"
-          onClick={() => setIsMobileMenuOpen(prev => !prev)}
+          onClick={event => {
+            event.currentTarget.focus({ preventScroll: true });
+            setIsMobileMenuOpen(prev => !prev);
+          }}
           aria-expanded={isMobileMenuOpen}
           aria-controls="mobile-navigation"
           aria-label="Toggle main menu"
@@ -111,7 +157,7 @@ export default function PrimaryNavigation() {
       </nav>
 
       {isMobileMenuOpen && (
-        <div id="mobile-navigation" className="absolute inset-x-0 max-h-[calc(100dvh-81px)] overflow-y-auto border-t border-slate-200 bg-white px-4 pb-6 pt-4 text-slate-900 shadow-lg xl:hidden">
+        <div ref={panel} id="mobile-navigation" className="absolute inset-x-0 max-h-[calc(100dvh-81px)] overflow-y-auto border-t border-slate-200 bg-white px-4 pb-6 pt-4 text-slate-900 shadow-lg xl:hidden">
           <details className="rounded-lg border border-slate-200 bg-slate-50 p-4">
             <summary className="cursor-pointer text-sm font-semibold">{t('navigation.preview', 'Solution preview')}</summary>
             <div className="mt-3 grid gap-3">
