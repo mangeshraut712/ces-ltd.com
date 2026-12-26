@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Text, Box, Cylinder, Sphere, Environment } from '@react-three/drei';
+import { OrbitControls, Html, Box, Cylinder, Sphere } from '@react-three/drei';
 import { motion } from 'framer-motion';
 import { ResponsiveContainer, AreaChart, Area, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { useInnovationInsights } from '@/hooks/useInnovationInsights';
@@ -366,9 +366,17 @@ function ProjectModel({ project }: { project: Project }) {
     <group>
       {getModelByType()}
       <Sphere position={[0, 3, 0]} args={[0.2]} material-color={statusColor()} />
-      <Text position={[0, 3.5, 0]} fontSize={0.32} color="white" anchorX="center" anchorY="middle">
-        {project.name}
-      </Text>
+      <Html
+        center
+        position={[0, 3.5, 0]}
+        distanceFactor={12}
+        zIndexRange={[2, 0]}
+        style={{ pointerEvents: 'none' }}
+      >
+        <span aria-hidden="true" className="block w-36 text-center text-xs text-white">
+          {project.name}
+        </span>
+      </Html>
     </group>
   );
 }
@@ -540,7 +548,8 @@ export default function ProjectShowcase() {
         {/* 3D Canvas */}
         <div className="h-96 bg-black/20 rounded-lg overflow-hidden">
           <Canvas fallback={<p role="status" className="p-6 text-white">3D preview unavailable. Use the project cards and details to explore each project.</p>} camera={{ position: [0, 6, 12], fov: 55 }}>
-            <Environment preset="sunset" />
+            {/* Keep preview lighting local so a missing HDR cannot take down the cards. */}
+            <hemisphereLight args={['#ffecd6', '#64748b', 1.2]} />
             <ambientLight intensity={0.45} />
             <directionalLight position={[10, 12, 8]} intensity={1.1} />
             <OrbitControls enablePan enableZoom enableRotate />

@@ -47,3 +47,39 @@ test.describe('Innovation Launch Module', () => {
     }
   });
 });
+
+for (const width of [390, 1366]) {
+  test(`keyboard launch and close keep the module in reach at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 768 });
+    await page.route('**/api/**', route => route.fulfill({ json: {} }));
+    await page.goto('/innovation');
+    const card = page.getByTestId('launch-module-ai-dashboard');
+    const title = page.getByTestId('active-module').getByRole('heading', { level: 3 }).first();
+    const close = page.getByTestId('close-module');
+    await card.press('Enter');
+    await expect(title).toBeInViewport();
+    await expect(title).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(card).toBeFocused();
+    await expect(card).toBeInViewport();
+
+    await card.press('Space');
+    await expect(title).toBeFocused();
+    await card.click();
+    await expect(title).toBeFocused();
+    const filter = page.getByRole('button', { name: 'IoT & Monitoring', exact: true });
+    await filter.click();
+    await close.click();
+    await expect(filter).toBeFocused();
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await card.click();
+    await expect(card).not.toHaveAttribute('aria-expanded');
+    await filter.click();
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await close.click();
+    await expect(card).toBeFocused();
+    await expect(card).not.toHaveAttribute('aria-expanded');
+  });
+}
