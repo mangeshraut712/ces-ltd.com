@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { normalizeDirectoryText } from '@/lib/directorySearch';
 import { useState } from 'react';
 
 const newsCategories = [
@@ -331,9 +332,10 @@ export default function NewsPage() {
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
 
+  const query = normalizeDirectoryText(searchTerm);
   const filteredNews = newsItems.filter(item => {
     const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
-    const matchesSearch = item.title.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = normalizeDirectoryText(item.title).includes(query);
     return matchesCategory && matchesSearch;
   });
 
@@ -423,6 +425,7 @@ export default function NewsPage() {
             {newsCategories.map(category => (
               <button
                 key={category}
+                aria-pressed={selectedCategory === category}
                 onClick={() => setSelectedCategory(category)}
                 className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                   selectedCategory === category
@@ -437,6 +440,7 @@ export default function NewsPage() {
           <div className="w-full lg:w-auto">
             <input
               type="text"
+              aria-label="Search news"
               placeholder="Search news..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -445,6 +449,9 @@ export default function NewsPage() {
           </div>
         </div>
 
+        <p className="sr-only" role="status">
+          {filteredNews.length} news {filteredNews.length === 1 ? 'item' : 'items'} found
+        </p>
         {/* News Grid */}
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {filteredNews.map((item, index) => (
