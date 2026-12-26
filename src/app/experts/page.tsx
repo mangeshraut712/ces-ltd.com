@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { normalizeDirectoryText } from '@/lib/directorySearch';
 import { useMemo, useState } from 'react';
 
 import { expertProfiles, matchesPositionFilter, positionHierarchy, positionRank } from '@/lib/expertProfiles';
@@ -11,10 +12,11 @@ export default function ExpertsPage() {
   const [filterPosition, setFilterPosition] = useState('');
 
   const filteredExperts = useMemo(() => {
+    const query = normalizeDirectoryText(searchTerm);
     const filtered = expertProfiles.filter(expert => {
       const matchesSearch =
-        expert.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        expert.role.toLowerCase().includes(searchTerm.toLowerCase());
+        normalizeDirectoryText(expert.name).includes(query) ||
+        normalizeDirectoryText(expert.role).includes(query);
       const matchesPosition = matchesPositionFilter(expert.role, filterPosition);
 
       return matchesSearch && matchesPosition;
@@ -60,6 +62,7 @@ export default function ExpertsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  aria-pressed={sortBy === 'name'}
                   onClick={() => setSortBy('name')}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
                     sortBy === 'name'
@@ -71,6 +74,7 @@ export default function ExpertsPage() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={sortBy === 'position'}
                   onClick={() => setSortBy('position')}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition ${
                     sortBy === 'position'
@@ -86,12 +90,14 @@ export default function ExpertsPage() {
             <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <input
                 type="text"
+                aria-label="Search by name or role"
                 placeholder="Search by name or role..."
                 value={searchTerm}
                 onChange={event => setSearchTerm(event.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:max-w-xs"
               />
               <select
+                aria-label="Filter by position"
                 value={filterPosition}
                 onChange={event => setFilterPosition(event.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 sm:max-w-[220px]"
@@ -106,7 +112,7 @@ export default function ExpertsPage() {
             </div>
 
             <div className="mt-8 mb-4 flex items-center justify-between">
-              <h3 className="text-xl font-semibold text-slate-900">
+              <h3 aria-live="polite" aria-atomic="true" className="text-xl font-semibold text-slate-900">
                 {filteredExperts.length} Expert{filteredExperts.length !== 1 ? 's' : ''} Found
               </h3>
             </div>

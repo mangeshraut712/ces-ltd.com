@@ -2,6 +2,8 @@
 
 Official tester-army/e2e runner: e2e 0.26.1, @e2e-dev/web 0.17.2, Playwright 1.65.1. Requires Node 22.22.3+ on 22.x or Node 24.8+. Use the latest Node 22 release, `npm ci`, `npx playwright install chromium`, `npm run build`, then `npm run test:e2e`. `npm run test:e2e:desktop` selects desktop. The runner manages isolated production Next servers on free ports and stops them after the run. Telemetry is disabled. Tests do not require model keys.
 
+Run `npm test -- e2e/directory-search.spec.ts` to check pasted whitespace, selected filters and announced result counts in News and Experts on the local development server.
+
 ## Flow manifest and boundaries
 
 | Journey | Outcome |
