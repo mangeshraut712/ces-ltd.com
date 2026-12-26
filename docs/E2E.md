@@ -35,3 +35,7 @@ Additional confirmed defects fixed: solution and innovation contact CTAs pointed
 Contact and career rendering screenshots were captured and inspected at 375px/1440px with both light and dark preferences (`docs/qa-visual/`). All eight had zero horizontal overflow. This prototype retains light surfaces with dark preference; it does not have a separate complete dark theme. Production servers and Playwright browsers started for verification were stopped.
 
 Coverage limits: these 15 journeys cover public navigation, contact, content filters, downloads, safe admin rejection, chat/translation failures and retries, IoT settings, and project selection. They are not an exhaustive assertion of every chart, innovation refresh control, map marker, recommendation, simulated wallet, physical XR, or external destination. No real backend success submission, external model response, email, application, blockchain transaction, deployment, or feedback transmission was performed.
+
+## Mobile menu regression checks
+
+Run `npm test -- e2e/mobile-navigation.spec.ts` to check Escape, keyboard focus leaving the menu, browser Back and resizing across the desktop breakpoint. These Playwright tests run on the local development server.
