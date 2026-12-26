@@ -179,7 +179,7 @@ export default function InnovationPage() {
 
   function closeModule() {
     const section = moduleSection.current;
-    const card = section?.querySelector<HTMLElement>('[role="button"][aria-expanded="true"]');
+    const card = section?.querySelector<HTMLElement>('[data-active-launcher]');
     (card ?? section?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]'))?.focus();
     setActiveModule(null);
   }
@@ -255,7 +255,7 @@ export default function InnovationPage() {
                 role="button"
                 tabIndex={0}
                 data-testid={`launch-module-${module.id}`}
-                aria-expanded={activeModule === module.id}
+                data-active-launcher={activeModule === module.id ? true : undefined}
                 onClick={() => launchModule(module.id)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {

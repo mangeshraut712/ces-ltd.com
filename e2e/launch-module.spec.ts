@@ -75,11 +75,11 @@ for (const width of [390, 1366]) {
     await expect(filter).toBeFocused();
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await card.click();
-    await expect(card).toHaveAttribute('aria-expanded', 'true');
+    await expect(card).not.toHaveAttribute('aria-expanded');
     await filter.click();
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await close.click();
     await expect(card).toBeFocused();
-    await expect(card).toHaveAttribute('aria-expanded', 'false');
+    await expect(card).not.toHaveAttribute('aria-expanded');
   });
 }
