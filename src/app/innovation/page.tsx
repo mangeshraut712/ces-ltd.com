@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -165,6 +165,25 @@ export default function InnovationPage() {
   const [activeModule, setActiveModule] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
 
+  const moduleHeading = useRef<HTMLHeadingElement>(null);
+  const moduleSection = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (activeModule) moduleHeading.current?.focus();
+  }, [activeModule]);
+
+  function launchModule(id: string) {
+    if (id === activeModule) moduleHeading.current?.focus();
+    else setActiveModule(id);
+  }
+
+  function closeModule() {
+    const section = moduleSection.current;
+    const card = section?.querySelector<HTMLElement>('[role="button"][aria-expanded="true"]');
+    (card ?? section?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]'))?.focus();
+    setActiveModule(null);
+  }
+
   const filteredModules = selectedCategory === 'All'
     ? interactiveModules
     : interactiveModules.filter(module => module.category === selectedCategory);
@@ -196,7 +215,7 @@ export default function InnovationPage() {
       </section>
 
       {/* Interactive Modules Section */}
-      <section className="py-16 bg-white">
+      <section ref={moduleSection} className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-slate-900 mb-4">CES Interactive Innovation Modules</h2>
@@ -209,6 +228,7 @@ export default function InnovationPage() {
               {categories.map(category => (
                 <motion.button
                   key={category}
+                  aria-pressed={category === selectedCategory}
                   onClick={() => setSelectedCategory(category)}
                   className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
                     selectedCategory === category
@@ -235,11 +255,12 @@ export default function InnovationPage() {
                 role="button"
                 tabIndex={0}
                 data-testid={`launch-module-${module.id}`}
-                onClick={() => setActiveModule(module.id)}
+                aria-expanded={activeModule === module.id}
+                onClick={() => launchModule(module.id)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
-                    setActiveModule(module.id);
+                    launchModule(module.id);
                   }
                 }}
                 className="bg-slate-50 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer border-2 border-transparent hover:border-blue-300"
@@ -266,43 +287,45 @@ export default function InnovationPage() {
           </div>
 
           {/* Active Module Display */}
-          <AnimatePresence>
-            {activeModule && ActiveComponent && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="mb-12"
-              >
-                <div className="bg-slate-100 rounded-lg p-6" data-testid="active-module">
-                  <div className="flex items-center justify-between mb-6">
-                    <div>
-                      <h3 className="text-2xl font-bold text-slate-900">
-                        {interactiveModules.find(m => m.id === activeModule)?.title}
-                      </h3>
-                      <p className="text-slate-600">
-                        {interactiveModules.find(m => m.id === activeModule)?.description}
-                      </p>
+          <div inert={!activeModule}>
+            <AnimatePresence>
+              {activeModule && ActiveComponent && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="mb-12"
+                >
+                  <div className="bg-slate-100 rounded-lg p-6" data-testid="active-module">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 ref={moduleHeading} tabIndex={-1} className="text-2xl font-bold text-slate-900">
+                          {interactiveModules.find(m => m.id === activeModule)?.title}
+                        </h3>
+                        <p className="text-slate-600">
+                          {interactiveModules.find(m => m.id === activeModule)?.description}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        data-testid="close-module"
+                        onClick={closeModule}
+                        className="bg-red-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-600 transition-colors"
+                      >
+                        Close Module
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      data-testid="close-module"
-                      onClick={() => setActiveModule(null)}
-                      className="bg-red-500 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-600 transition-colors"
+                    <ModuleErrorBoundary
+                      key={activeModule}
+                      moduleTitle={interactiveModules.find(m => m.id === activeModule)?.title}
                     >
-                      Close Module
-                    </button>
+                      <ActiveComponent />
+                    </ModuleErrorBoundary>
                   </div>
-                  <ModuleErrorBoundary
-                    key={activeModule}
-                    moduleTitle={interactiveModules.find(m => m.id === activeModule)?.title}
-                  >
-                    <ActiveComponent />
-                  </ModuleErrorBoundary>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </section>
 
