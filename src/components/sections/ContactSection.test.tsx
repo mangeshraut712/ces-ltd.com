@@ -78,3 +78,35 @@ it.each([
   expect(screen.getByDisplayValue('First draft')).toBeTruthy();
   expect(send.textContent).toBe('Send message');
 });
+
+it.each([200, 503])('recognizes a fully reverted draft after HTTP %i', async status => {
+  const { change, send, finish } = startSubmission();
+  change('Project goals', 'Temporary');
+  change('Project goals', 'First draft');
+  await finish(status);
+  if (status === 200) {
+    expect(send.textContent).toBe('Submitted');
+    expect(screen.queryByDisplayValue('First draft')).toBeNull();
+  } else {
+    expect(screen.getByRole('alert').textContent).toContain('Please try again');
+    expect(screen.getByDisplayValue('First draft')).toBeTruthy();
+  }
+});
+
+it('preserves other edits after a partial revert and submits the latest draft', async () => {
+  const { change, send, request, finish } = startSubmission();
+  change('Full name', 'New visitor');
+  change('Project goals', 'Temporary');
+  change('Project goals', 'First draft');
+  await finish(200);
+  expect(screen.getByRole('status').textContent).toContain('not been sent');
+  change('Project goals', 'Final draft');
+  expect(screen.queryByText(/not been sent/)).toBeNull();
+  request.mockResolvedValueOnce(Response.json({ success: true }));
+  fireEvent.click(send);
+  await screen.findByText('Submitted');
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(request).toHaveBeenLastCalledWith(expect.stringContaining('/api/contact'),
+    expect.objectContaining({ body: expect.stringContaining('Final draft') }));
+  expect(screen.queryByDisplayValue('New visitor')).toBeNull();
+});

@@ -30,13 +30,14 @@ export default function ContactSection() {
   const [contactStatus, setContactStatus] = useState<ContactStatus>('idle');
   const [contactError, setContactError] = useState<string | null>(null);
 
-  // Keep tracking edits even if the visitor changes a field back to its original value.
-  const pending = useRef<{ edited: boolean } | null>(null);
+  const pending = useRef<{ latest: ContactFormState } | null>(null);
 
   const handleContactSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (pending.current) return;
-    const request = { edited: false };
+    const request = { latest: contactForm };
+    const hasEdits = () => (Object.keys(contactForm) as (keyof ContactFormState)[])
+      .some(field => request.latest[field] !== contactForm[field]);
     pending.current = request;
     setContactStatus('submitting');
     setContactError(null);
@@ -60,7 +61,7 @@ export default function ContactSection() {
           ));
           return;
         }
-        if (request.edited) {
+        if (hasEdits()) {
           setContactStatus('edited');
           return;
         }
@@ -83,7 +84,7 @@ export default function ContactSection() {
 
     function reportFailure(key: string) {
       setContactStatus('error');
-      setContactError(request.edited
+      setContactError(hasEdits()
         ? t('contact.form.previousError', 'The earlier message could not be sent. Your edits are still here.')
         : t(key, 'We could not send your message. Please try again later.'));
     }
@@ -96,11 +97,14 @@ export default function ContactSection() {
           <ContactForm
             contactForm={contactForm}
             setContactForm={update => {
-              if (pending.current) pending.current.edited = true;
-              else {
-                setContactStatus('idle');
-                setContactError(null);
+              const request = pending.current;
+              if (request) {
+                request.latest = typeof update === 'function' ? update(request.latest) : update;
+                setContactForm(request.latest);
+                return;
               }
+              setContactStatus('idle');
+              setContactError(null);
               setContactForm(update);
             }}
             contactStatus={contactStatus}
