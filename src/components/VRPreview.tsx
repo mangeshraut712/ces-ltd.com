@@ -1,7 +1,7 @@
 'use client';
 
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Text, Box, Sphere, Html, Cylinder } from '@react-three/drei';
+import { OrbitControls, Box, Sphere, Html, Cylinder } from '@react-three/drei';
 import * as THREE from 'three';
 import { Suspense, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
@@ -63,13 +63,20 @@ function InteractiveBuilding({ position, onClick }: { position: [number, number,
   );
 }
 
+const sensors = [
+  { label: 'Temperature: 24°C', color: '#00FF00', position: [2, 2, 3] },
+  { label: 'Humidity: 65%', color: '#FFFF00', position: [-2, 2, 3] },
+  { label: 'Energy: 285 kW', color: '#FF4500', position: [0, 2, -3] },
+] as const;
+
 export default function VRPreview() {
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [vrMode, setVrMode] = useState(false);
 
   return (
     <div className="w-full bg-gradient-to-b from-slate-900 via-blue-900 to-slate-800 rounded-lg overflow-hidden relative">
-      <div className="absolute top-4 right-4 z-10 flex space-x-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4 text-white">
+        <h4 className="font-semibold">CES Ltd. Smart Construction Site</h4>
         <motion.button
           onClick={() => setVrMode(!vrMode)}
           className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:from-blue-700 hover:to-purple-700 transition-all shadow-lg"
@@ -80,114 +87,102 @@ export default function VRPreview() {
         </motion.button>
       </div>
 
-      <Canvas
-        fallback={<p role="status" className="p-6 text-white">3D preview unavailable. The energy site includes a smart green building, solar panels, and wind turbines.</p>}
-        camera={{ position: [0, 2, 8], fov: vrMode ? 90 : 75 }}
-        gl={{ antialias: true, alpha: true }}
-      >
-        <Suspense fallback={null}>
-          <ambientLight intensity={0.6} />
-          <directionalLight position={[10, 10, 5]} intensity={1} />
-          <pointLight position={[-10, -10, -5]} intensity={0.5} />
+      <div className="relative h-[clamp(20rem,55vh,32rem)] overflow-hidden">
+        <Canvas
+          fallback={<p role="status" className="p-6 text-white">3D preview unavailable. The energy site includes a smart green building, solar panels, and wind turbines.</p>}
+          camera={{ position: [0, 2, 8], fov: vrMode ? 90 : 75 }}
+          gl={{ antialias: true, alpha: true }}
+        >
+          <Suspense fallback={null}>
+            <ambientLight intensity={0.6} />
+            <directionalLight position={[10, 10, 5]} intensity={1} />
+            <pointLight position={[-10, -10, -5]} intensity={0.5} />
 
-          <OrbitControls
-            enablePan={true}
-            enableZoom={true}
-            enableRotate={true}
-            maxPolarAngle={vrMode ? Math.PI : Math.PI / 2}
-            minDistance={vrMode ? 2 : 3}
-            maxDistance={vrMode ? 15 : 20}
-          />
-
-          {/* Sky background */}
-          <mesh>
-            <sphereGeometry args={[50, 32, 32]} />
-            <meshBasicMaterial color="#87CEEB" side={THREE.BackSide} />
-          </mesh>
-
-          {/* Ground */}
-          <Box position={[0, -2.5, 0]} args={[50, 0.1, 50]} material-color="#228B22" />
-
-          {/* Construction Site Complex */}
-          <group position={[-3, 0, 0]}>
-            <Text
-              position={[0, 5, 0]}
-              fontSize={0.8}
-              color="white"
-              anchorX="center"
-              anchorY="middle"
-              font="/fonts/helvetiker_regular.typeface.json"
-            >
-              CES Ltd. Smart Construction Site
-            </Text>
-
-            {/* Main building */}
-            <InteractiveBuilding
-              position={[0, 0, 0]}
-              onClick={() => setSelectedModel('building')}
+            <OrbitControls
+              enablePan={true}
+              enableZoom={true}
+              enableRotate={true}
+              maxPolarAngle={vrMode ? Math.PI : Math.PI / 2}
+              minDistance={vrMode ? 2 : 3}
+              maxDistance={vrMode ? 15 : 20}
             />
 
-            {/* Wind turbine */}
-            <RotatingTurbine position={[4, 0, 2]} />
+            {/* Sky background */}
+            <mesh>
+              <sphereGeometry args={[50, 32, 32]} />
+              <meshBasicMaterial color="#87CEEB" side={THREE.BackSide} />
+            </mesh>
 
-            {/* Solar array */}
-            <group position={[-4, 0, 2]}>
-              {Array.from({ length: 6 }, (_, i) => (
-                <Box
-                  key={i}
-                  position={[(i % 3 - 1) * 1.5, 1.5, Math.floor(i / 3) * 1.5]}
-                  args={[1.2, 0.05, 0.8]}
-                  material-color="#FFD700"
-                />
+            {/* Ground */}
+            <Box position={[0, -2.5, 0]} args={[50, 0.1, 50]} material-color="#228B22" />
+
+            {/* Construction Site Complex */}
+            <group position={[0, 0, 0]}>
+              {/* Main building */}
+              <InteractiveBuilding
+                position={[0, 0, 0]}
+                onClick={() => setSelectedModel('building')}
+              />
+
+              {/* Wind turbine */}
+              <RotatingTurbine position={[4, 0, 2]} />
+
+              {/* Solar array */}
+              <group position={[-4, 0, 2]}>
+                {Array.from({ length: 6 }, (_, i) => (
+                  <Box
+                    key={i}
+                    position={[(i % 3 - 1) * 1.5, 1.5, Math.floor(i / 3) * 1.5]}
+                    args={[1.2, 0.05, 0.8]}
+                    material-color="#FFD700"
+                  />
+                ))}
+              </group>
+
+              {sensors.map(sensor => (
+                <Sphere key={sensor.label} position={sensor.position} args={[0.1]} material-color={sensor.color} />
               ))}
+
+              {/* Construction vehicles (simplified) */}
+              <Box position={[6, -1, -2]} args={[2, 1, 4]} material-color="#8B4513" />
+              <Box position={[-6, -1, -2]} args={[1.5, 0.8, 3]} material-color="#FF6347" />
+
+              {/* Safety barriers */}
+              <Box position={[0, -1.5, 5]} args={[10, 0.5, 0.2]} material-color="#FF0000" />
+              <Box position={[0, -1.5, -5]} args={[10, 0.5, 0.2]} material-color="#FF0000" />
             </group>
 
-            {/* IoT Sensors */}
-            <Sphere position={[2, 2, 3]} args={[0.1]} material-color="#00FF00" />
-            <Sphere position={[-2, 2, 3]} args={[0.1]} material-color="#FFFF00" />
-            <Sphere position={[0, 2, -3]} args={[0.1]} material-color="#FF4500" />
+            {/* Environmental elements */}
+            <group position={[8, 0, -5]}>
+              {/* Trees */}
+              <Cylinder position={[0, 0, 0]} args={[0.2, 0.2, 2]} material-color="#8B4513" />
+              <Sphere position={[0, 1.5, 0]} args={[0.8]} material-color="#228B22" />
 
-            {/* Sensor labels */}
-            <Text position={[2, 2.5, 3]} fontSize={0.2} color="white" anchorX="center">
-              Temperature: 24°C
-            </Text>
-            <Text position={[-2, 2.5, 3]} fontSize={0.2} color="white" anchorX="center">
-              Humidity: 65%
-            </Text>
-            <Text position={[0, 2.5, -3]} fontSize={0.2} color="white" anchorX="center">
-              Energy: 285 kW
-            </Text>
+              <Cylinder position={[2, 0, 1]} args={[0.15, 0.15, 1.5]} material-color="#8B4513" />
+              <Sphere position={[2, 1, 1]} args={[0.6]} material-color="#32CD32" />
+            </group>
+          </Suspense>
+        </Canvas>
+      </div>
 
-            {/* Construction vehicles (simplified) */}
-            <Box position={[6, -1, -2]} args={[2, 1, 4]} material-color="#8B4513" />
-            <Box position={[-6, -1, -2]} args={[1.5, 0.8, 3]} material-color="#FF6347" />
-
-            {/* Safety barriers */}
-            <Box position={[0, -1.5, 5]} args={[10, 0.5, 0.2]} material-color="#FF0000" />
-            <Box position={[0, -1.5, -5]} args={[10, 0.5, 0.2]} material-color="#FF0000" />
-          </group>
-
-          {/* Environmental elements */}
-          <group position={[8, 0, -5]}>
-            {/* Trees */}
-            <Cylinder position={[0, 0, 0]} args={[0.2, 0.2, 2]} material-color="#8B4513" />
-            <Sphere position={[0, 1.5, 0]} args={[0.8]} material-color="#228B22" />
-
-            <Cylinder position={[2, 0, 1]} args={[0.15, 0.15, 1.5]} material-color="#8B4513" />
-            <Sphere position={[2, 1, 1]} args={[0.6]} material-color="#32CD32" />
-          </group>
-        </Suspense>
-      </Canvas>
-
-      {/* UI Overlay */}
-      <div className="absolute bottom-4 left-4 right-4 flex justify-between items-end text-white">
-        <div className="bg-black/60 backdrop-blur-sm rounded-lg p-4">
-          <p className="text-sm font-semibold">CES VR Construction Site Preview</p>
-          <p className="text-xs opacity-80">Mouse: rotate | Scroll: zoom | Click: interact</p>
-          {vrMode && (
-            <p className="text-xs text-blue-300 mt-1 font-medium">CES VR Mode Active - Immersive Energy Experience</p>
-          )}
-        </div>
+      <div className="space-y-3 p-4 text-white">
+        <ul aria-label="Sample sensor readings" className="flex flex-wrap gap-3 text-sm">
+          {sensors.map(sensor => (
+            <li key={sensor.label} className="flex items-center gap-2">
+              <span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: sensor.color }} />
+              {sensor.label}
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs">Drag to rotate, scroll to zoom or select the building for details.</p>
+        <button
+          type="button"
+          aria-expanded={Boolean(selectedModel)}
+          onClick={() => setSelectedModel(selectedModel ? null : 'building')}
+          className="rounded-lg border border-blue-200 px-3 py-2 text-sm"
+        >
+          {selectedModel ? 'Hide building details' : 'Show building details'}
+        </button>
 
         {selectedModel && (
           <motion.div
@@ -204,7 +199,7 @@ export default function VRPreview() {
                 : 'Advanced construction technology with real-time monitoring.'
               }
             </p>
-            <div className="flex space-x-2 text-xs">
+            <div className="flex flex-wrap gap-2 text-xs">
               <span className="bg-green-500/20 text-green-300 px-2 py-1 rounded">Energy Efficient</span>
               <span className="bg-blue-500/20 text-blue-300 px-2 py-1 rounded">IoT Enabled</span>
             </div>
@@ -212,18 +207,6 @@ export default function VRPreview() {
         )}
       </div>
 
-      {/* VR Mode Indicator */}
-      {vrMode && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="absolute inset-0 pointer-events-none"
-        >
-          <div className="absolute top-4 left-4 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-2 rounded-full text-sm font-semibold shadow-lg">
-            CES VR MODE
-          </div>
-        </motion.div>
-      )}
     </div>
   );
 }
