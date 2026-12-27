@@ -5,6 +5,9 @@ import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import type { Icon } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import pin from 'leaflet/dist/images/marker-icon.png';
+import retinaPin from 'leaflet/dist/images/marker-icon-2x.png';
+import shadow from 'leaflet/dist/images/marker-shadow.png';
 import { ResponsiveContainer, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useInnovationInsights } from '@/hooks/useInnovationInsights';
 
@@ -233,6 +236,11 @@ const countriesOfOperation: CountryProfile[] = [
   },
 ];
 
+// Next can emit Leaflet's PNGs as asset URLs or static image metadata.
+function imageUrl(image: string | { src: string }) {
+  return typeof image === 'string' ? image : image.src;
+}
+
 function MapComponent() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [markerIcon, setMarkerIcon] = useState<Icon | null>(null);
@@ -273,9 +281,9 @@ function MapComponent() {
     (async () => {
       const L = await import('leaflet');
       const icon = L.icon({
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+        iconUrl: imageUrl(pin),
+        iconRetinaUrl: imageUrl(retinaPin),
+        shadowUrl: imageUrl(shadow),
         iconSize: [25, 41],
         iconAnchor: [12, 41],
         popupAnchor: [1, -34],
@@ -365,8 +373,14 @@ function MapComponent() {
                     key={project.id}
                     position={project.coordinates}
                     icon={markerIcon}
+                    alt={project.name}
                     eventHandlers={{
-                      click: () => setSelectedProject(project),
+                      popupopen: () => setSelectedProject(project),
+                      keydown: ({ originalEvent, target }) => {
+                        if (originalEvent.key !== ' ') return;
+                        originalEvent.preventDefault();
+                        if (!originalEvent.repeat) target.openPopup();
+                      },
                     }}
                   >
                     <Popup>

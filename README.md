@@ -119,6 +119,9 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 - **Service Workers** - Offline-capable progressive web app
 
 ### **Maps & Geospatial**
+
+In Innovation → Project Map, focus a project pin and press Enter or Space to open its popup and update the project details. Pin images ship with the site. Background tiles still require a network connection.
+
 - **Leaflet v1.9.4** - Interactive mapping library
 - **React Leaflet v5.0.0** - React components for maps
 - **Mapbox Integration** - High-resolution satellite imagery
