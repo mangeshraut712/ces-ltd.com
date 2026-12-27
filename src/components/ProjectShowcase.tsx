@@ -373,7 +373,7 @@ function ProjectModel({ project }: { project: Project }) {
         zIndexRange={[2, 0]}
         style={{ pointerEvents: 'none' }}
       >
-        <span aria-hidden="true" className="block w-36 text-center text-xs text-white">
+        <span data-project-label="" aria-hidden="true" className="block w-36 text-center text-xs text-white">
           {project.name}
         </span>
       </Html>

@@ -61,8 +61,21 @@ for (const width of [390, 1366]) {
     await expect(title).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(close).toBeFocused();
+    // Observe the exit transition before the animation can unmount the controls.
+    const exit = await close.evaluateHandle(button => {
+      const result = { inert: false };
+      const observer = new MutationObserver(() => {
+        if (!button.isConnected || !button.closest('[inert]')) return;
+        result.inert = true;
+        observer.disconnect();
+      });
+      observer.observe(document.body, { attributes: true, attributeFilter: ['inert'], subtree: true });
+      return result;
+    });
     await page.keyboard.press('Enter');
     await expect(card).toBeFocused();
+    expect(await exit.evaluate(result => result.inert)).toBe(true);
+    await exit.dispose();
     await expect(card).toBeInViewport();
 
     await card.press('Space');
@@ -75,11 +88,11 @@ for (const width of [390, 1366]) {
     await expect(filter).toBeFocused();
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await card.click();
+    // Launch is a command. A second activation focuses the same panel.
     await expect(card).not.toHaveAttribute('aria-expanded');
     await filter.click();
     await page.getByRole('button', { name: 'All', exact: true }).click();
     await close.click();
     await expect(card).toBeFocused();
-    await expect(card).not.toHaveAttribute('aria-expanded');
   });
 }
