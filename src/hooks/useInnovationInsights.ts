@@ -38,9 +38,14 @@ export function useInnovationInsights(
     }
   }, [serializedContext]);
 
-  const key = `${module}:${serializedContext}`;
+  // Sensor values change throughout a visit. Refresh from the full payload,
+  // but retain the last site summary until the user switches sites.
+  const selection = module === 'iot-dashboard' && typeof context.site === 'string'
+    ? JSON.stringify([context.region, context.site])
+    : serializedContext;
+  const key = `${module}:${selection}`;
   const [result, setResult] = useState<Omit<UseInnovationInsightsResult, 'refresh'> & { key: string }>({
-    key, data: null, loading: false, error: null,
+    key, data: null, loading: auto, error: null,
   });
 
   const fetchInsights = useCallback(async () => {
@@ -100,7 +105,7 @@ export function useInnovationInsights(
 
   return {
     data: result.key === key ? result.data : null,
-    loading: result.key === key && result.loading,
+    loading: result.key === key ? result.loading : auto,
     error: result.key === key ? result.error : null,
     refresh,
   };

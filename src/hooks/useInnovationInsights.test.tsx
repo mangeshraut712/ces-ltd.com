@@ -135,3 +135,36 @@ describe('insight ownership', () => {
     expect(pending).toHaveLength(1);
   });
 });
+
+describe('automatic selection changes', () => {
+  it('reports loading on the first render of each automatic selection', async () => {
+    const { pending } = controllableFetch();
+    const first = new Map<string, boolean>();
+    const { rerender } = renderHook((region: string) => {
+      const response = useInnovationInsights('market-intel', { region });
+      if (!first.has(region)) first.set(region, response.loading);
+    }, { initialProps: 'north' });
+    await act(async () => pending[0].resolve({ summary: 'North' }));
+    rerender('south');
+    expect(first.get('south')).toBe(true);
+    expect(first.get('north')).toBe(true);
+  });
+
+  it('keeps site guidance through sensor changes and failed updates, but clears it on a site change', async () => {
+    const { pending } = controllableFetch();
+    const { result, rerender } = renderHook(
+      ({ site, warnings }) => useInnovationInsights('iot-dashboard', {
+        region: 'East', site, warnings, sensors: warnings ? ['Humidity: warning'] : [],
+      }),
+      { initialProps: { site: 'A', warnings: 0 } },
+    );
+    await act(async () => pending[0].resolve({ summary: 'Site A' }));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
+    rerender({ site: 'A', warnings: 1 });
+    expect(result.current.data?.summary).toBe('Site A');
+    await waitFor(() => expect(result.current.error).toContain('503'));
+    expect(result.current.data?.summary).toBe('Site A');
+    rerender({ site: 'B', warnings: 1 });
+    expect(result.current.data).toBeNull();
+  });
+});
