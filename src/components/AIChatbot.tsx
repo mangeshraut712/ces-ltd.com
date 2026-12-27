@@ -34,6 +34,7 @@ export default function AIChatbot() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [modelUsed, setModelUsed] = useState<string | null>(null);
   const [responseSource, setResponseSource] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const handleSendMessage = async (overrideText?: string) => {
@@ -51,7 +52,7 @@ export default function AIChatbot() {
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setInputValue('');
+    if (overrideText === undefined) setInputValue('');
     setIsTyping(true);
     setChatError(null);
     setSuggestions([]);
@@ -126,6 +127,7 @@ export default function AIChatbot() {
 
   const handleSuggestionClick = (suggestion: string) => {
     void handleSendMessage(suggestion);
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -294,6 +296,7 @@ export default function AIChatbot() {
             <div className="p-4 border-t">
               <div className="flex space-x-2">
                 <input
+                  ref={inputRef}
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
