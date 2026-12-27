@@ -71,3 +71,67 @@ describe('useInnovationInsights', () => {
     expect(result.current.error).toBe('Failed to fetch innovation insights (502)');
   });
 });
+
+describe('insight ownership', () => {
+  it('hides the previous project while loading and after a failed change', async () => {
+    const { pending } = controllableFetch();
+    const { result, rerender } = renderHook(
+      (projectName) => useInnovationInsights('project-showcase', { projectName }),
+      { initialProps: 'Solar' },
+    );
+    await act(async () => pending[0].resolve({ summary: 'Solar only' }));
+    expect(result.current.data?.summary).toBe('Solar only');
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 503 })));
+    rerender('Battery');
+    expect(result.current.data).toBeNull();
+    await waitFor(() => expect(result.current.error).toContain('503'));
+    expect(result.current.data).toBeNull();
+  });
+
+  it.each(['success', 'failure'])('ignores a superseded body read ending in %s', async (outcome) => {
+    let finish!: () => void;
+    const body = new Promise((resolve, reject) => {
+      finish = () => outcome === 'success' ? resolve({ summary: 'Old' }) : reject(new Error('Old error'));
+    });
+    const json = vi.fn(() => body);
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: true, json })
+      .mockResolvedValueOnce(Response.json({ summary: 'Latest' })));
+    const { result } = renderHook(() => useInnovationInsights('project-map'));
+    await waitFor(() => expect(json).toHaveBeenCalledOnce());
+    await act(async () => result.current.refresh());
+    await act(async () => finish());
+    expect(result.current.data?.summary).toBe('Latest');
+    expect(result.current.error).toBeNull();
+  });
+
+  it('retains a summary on same-context refresh but never across modules', async () => {
+    const { pending } = controllableFetch();
+    const { result, rerender } = renderHook(
+      (module: 'project-map' | 'project-showcase') => useInnovationInsights(module, { projectName: 'Solar' }),
+      { initialProps: 'project-map' as 'project-map' | 'project-showcase' },
+    );
+    await act(async () => pending[0].resolve({ summary: 'Map only' }));
+    act(() => { void result.current.refresh(); });
+    expect(result.current.loading).toBe(true);
+    expect(result.current.data?.summary).toBe('Map only');
+    rerender('project-showcase');
+    expect(result.current.data).toBeNull();
+    expect(pending[1].signal.aborted).toBe(true);
+    await act(async () => pending[2].resolve({ summary: 'Showcase only' }));
+    expect(result.current.data?.summary).toBe('Showcase only');
+  });
+
+  it('cancels manual requests when the context changes with auto disabled', async () => {
+    const { pending } = controllableFetch();
+    const { result, rerender } = renderHook(
+      (region) => useInnovationInsights('market-intel', { region }, { auto: false }),
+      { initialProps: 'north' },
+    );
+    act(() => { void result.current.refresh(); });
+    rerender('south');
+    expect(pending[0].signal.aborted).toBe(true);
+    expect(result.current.loading).toBe(false);
+    expect(pending).toHaveLength(1);
+  });
+});

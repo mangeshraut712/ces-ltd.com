@@ -27,10 +27,6 @@ export function useInnovationInsights(
 ): UseInnovationInsightsResult {
   const auto = options.auto ?? true;
 
-  const [data, setData] = useState<InnovationInsightResponse | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const abortRef = useRef<AbortController | null>(null);
 
   const serializedContext = useMemo(() => JSON.stringify(context ?? {}), [context]);
@@ -42,6 +38,11 @@ export function useInnovationInsights(
     }
   }, [serializedContext]);
 
+  const key = `${module}:${serializedContext}`;
+  const [result, setResult] = useState<Omit<UseInnovationInsightsResult, 'refresh'> & { key: string }>({
+    key, data: null, loading: false, error: null,
+  });
+
   const fetchInsights = useCallback(async () => {
     if (abortRef.current) {
       abortRef.current.abort();
@@ -50,8 +51,12 @@ export function useInnovationInsights(
     const controller = new AbortController();
     abortRef.current = controller;
 
-    setLoading(true);
-    setError(null);
+    setResult(previous => ({
+      key,
+      data: previous.key === key ? previous.data : null,
+      loading: true,
+      error: null,
+    }));
 
     try {
       const response = await fetch(withBasePath('/api/innovation'), {
@@ -66,46 +71,37 @@ export function useInnovationInsights(
       }
 
       const payload = (await response.json()) as InnovationInsightResponse;
-      setData(payload);
-
-      if (payload.error || payload.parseError) {
-        setError(payload.error ?? payload.parseError ?? 'OpenRouter returned a parse error');
-      }
+      // Body parsing can settle after a refresh or a selection change.
+      if (controller.signal.aborted) return;
+      setResult({
+        key, data: payload, loading: false, error: payload.error || payload.parseError || null,
+      });
     } catch (err) {
-      if ((err as Error)?.name === 'AbortError') {
-        return;
-      }
-      const message = err instanceof Error ? err.message : 'Unable to load innovation insights';
-      setError(message);
-    } finally {
-      // A superseded request (aborted because a newer fetchInsights call took
-      // over) must not clear the loading flag owned by the newer request.
-      if (abortRef.current === controller) {
-        setLoading(false);
-      }
+      if (controller.signal.aborted) return;
+      const error = err instanceof Error ? err.message : 'Unable to load innovation insights';
+      setResult(previous => ({ ...previous, loading: false, error }));
     }
-  }, [contextPayload, module]);
+  }, [contextPayload, key, module]);
 
   useEffect(() => {
-    if (!auto) {
-      return;
+    if (auto) {
+      void fetchInsights();
+    } else {
+      setResult(previous => previous.loading ? { ...previous, loading: false } : previous);
     }
-
-    fetchInsights();
-
     return () => {
       abortRef.current?.abort();
     };
-  }, [auto, module, serializedContext, fetchInsights]);
+  }, [auto, fetchInsights]);
 
   const refresh = useCallback(async () => {
     await fetchInsights();
   }, [fetchInsights]);
 
   return {
-    data,
-    loading,
-    error,
+    data: result.key === key ? result.data : null,
+    loading: result.key === key && result.loading,
+    error: result.key === key ? result.error : null,
     refresh,
   };
 }
