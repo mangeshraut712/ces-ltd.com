@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ locale: 'en-US', timezoneId: 'America/Los_Angeles' });
+
 for (const width of [390, 1440]) {
   test(`sample certificates support keyboard selection at ${width}px`, async ({ page, baseURL }) => {
     const origin = new URL(baseURL!).origin;
@@ -21,12 +23,16 @@ for (const width of [390, 1440]) {
     await page.keyboard.press('Enter');
     await expect(solar).toHaveAttribute('aria-pressed', 'true');
     await expect(panel.getByRole('region', { name: 'Sahara Solar Complex' })).toBeVisible();
+    await expect(panel.getByRole('region', { name: 'Sahara Solar Complex' })).toContainText('6/30/2024');
+    await expect(panel.getByRole('region', { name: 'Sahara Solar Complex' })).toContainText('6/30/2029');
     await page.keyboard.press('Tab');
     await expect(building).toBeFocused();
     await page.keyboard.press('Space');
     await expect(building).toHaveAttribute('aria-pressed', 'true');
     await expect(solar).toHaveAttribute('aria-pressed', 'false');
     await expect(panel.getByRole('region', { name: 'Green Building Standard' })).toBeVisible();
+    await expect(panel.getByRole('region', { name: 'Green Building Standard' })).toContainText('8/15/2024');
+    await expect(panel.getByRole('region', { name: 'Green Building Standard' })).toContainText('8/15/2034');
     await expect(wallet).toBeVisible();
   });
 }

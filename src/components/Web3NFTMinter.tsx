@@ -273,12 +273,12 @@ export default function Web3NFTMinter() {
 
                   <div className="flex justify-between">
                     <span className="text-gray-300">Issued:</span>
-                    <span className="text-white">{new Date(selectedCertificate.issuedDate).toLocaleDateString()}</span>
+                    <span className="text-white">{new Date(selectedCertificate.issuedDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</span>
                   </div>
 
                   <div className="flex justify-between">
                     <span className="text-gray-300">Expires:</span>
-                    <span className="text-white">{new Date(selectedCertificate.expiryDate).toLocaleDateString()}</span>
+                    <span className="text-white">{new Date(selectedCertificate.expiryDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</span>
                   </div>
                 </div>
 
