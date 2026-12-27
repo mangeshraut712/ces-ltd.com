@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ locale: 'en-US', timezoneId: 'America/Los_Angeles' });
+
 test.beforeEach(async ({ page, baseURL }) => {
   const origin = new URL(baseURL!).origin;
   await page.route('**/*', route => {
@@ -28,8 +30,11 @@ test('Enter updates the detail panel alongside the popup', async ({ page }) => {
   await panel.getByRole('button', { name: project }).press('Enter');
   await expect(panel.locator('.leaflet-popup')).toContainText(project);
   await expect(panel.getByRole('heading', { level: 5, name: project })).toBeVisible();
+  await expect(panel.getByText('11/15/2022', { exact: true })).toBeVisible();
   const next = 'Ontario Market Operations Desk';
   await panel.getByRole('button', { name: next }).press('Space');
   await expect(panel.locator('.leaflet-popup').filter({ hasText: next })).toBeVisible();
   await expect(panel.getByRole('heading', { level: 5, name: next })).toBeVisible();
+  await expect(panel.getByText('6/1/2021', { exact: true })).toBeVisible();
+  await expect(panel.getByText('9/30/2023', { exact: true })).toBeVisible();
 });
