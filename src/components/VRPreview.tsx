@@ -69,7 +69,20 @@ const sensors = [
   { label: 'Energy: 285 kW', color: '#FF4500', position: [0, 2, -3] },
 ] as const;
 
+function canRenderScene() {
+  if (typeof document === 'undefined') return false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2', { antialias: true, alpha: true });
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default function VRPreview() {
+  const [sceneAvailable] = useState(canRenderScene);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const [vrMode, setVrMode] = useState(false);
 
@@ -77,19 +90,20 @@ export default function VRPreview() {
     <div className="w-full bg-gradient-to-b from-slate-900 via-blue-900 to-slate-800 rounded-lg overflow-hidden relative">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4 text-white">
         <h4 className="font-semibold">CES Ltd. Smart Construction Site</h4>
-        <motion.button
+        {sceneAvailable && <motion.button
           onClick={() => setVrMode(!vrMode)}
           className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-2 rounded-lg text-sm font-semibold hover:from-blue-700 hover:to-purple-700 transition-all shadow-lg"
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
         >
           {vrMode ? 'Exit VR' : 'CES VR Experience'}
-        </motion.button>
+        </motion.button>}
       </div>
 
-      <div className="relative h-[clamp(20rem,55vh,32rem)] overflow-hidden">
+      {!sceneAvailable ? (
+        <p role="status" className="p-6 text-white">3D preview unavailable. The energy site includes a smart green building, solar panels, and wind turbines.</p>
+      ) : <div className="relative h-[clamp(20rem,55vh,32rem)] overflow-hidden">
         <Canvas
-          fallback={<p role="status" className="p-6 text-white">3D preview unavailable. The energy site includes a smart green building, solar panels, and wind turbines.</p>}
           camera={{ position: [0, 2, 8], fov: vrMode ? 90 : 75 }}
           gl={{ antialias: true, alpha: true }}
         >
@@ -163,7 +177,7 @@ export default function VRPreview() {
             </group>
           </Suspense>
         </Canvas>
-      </div>
+      </div>}
 
       <div className="space-y-3 p-4 text-white">
         <ul aria-label="Sample sensor readings" className="flex flex-wrap gap-3 text-sm">
@@ -174,7 +188,7 @@ export default function VRPreview() {
             </li>
           ))}
         </ul>
-        <p className="text-xs">Drag to rotate, scroll to zoom or select the building for details.</p>
+        {sceneAvailable && <p className="text-xs">Drag to rotate, scroll to zoom or select the building for details.</p>}
         <button
           type="button"
           aria-expanded={Boolean(selectedModel)}

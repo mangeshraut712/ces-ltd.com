@@ -32,3 +32,30 @@ for (const width of [390, 1440]) {
     expect(fonts).toEqual([]);
   });
 }
+
+test('without WebGL the site description and keyboard controls remain usable', async ({ page, baseURL }) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+      apply(target, canvas, args) {
+        return args[0] === 'webgl2' ? null : Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    return url.origin === new URL(baseURL!).origin && !url.pathname.startsWith('/api/')
+      ? route.continue() : route.abort();
+  });
+  await page.goto('/innovation');
+  await page.getByTestId('launch-module-vr-preview').click();
+  const panel = page.getByTestId('active-module');
+  await expect(panel.getByText(/3D preview unavailable/)).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'CES VR Experience' })).toHaveCount(0);
+  await expect(panel.getByText('Energy: 285 kW')).toBeVisible();
+  await panel.getByRole('button', { name: 'Show building details' }).press('Enter');
+  await expect(panel.getByRole('heading', { name: 'Smart Green Building' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
