@@ -6,7 +6,7 @@ import TranslationProvider from '@/context/TranslationProvider';
 import { clearLanguageCache, setCachedTranslation } from '@/i18n/cache';
 import { changeLanguage, getI18nInstance } from '@/i18n/config';
 import { clearTranslationRegistry, registerTranslationKey } from '@/i18n/registry';
-import { requestLanguage } from '@/i18n/sync';
+import { requestLanguage, syncLanguageTranslations } from '@/i18n/sync';
 import LanguageSwitcher from './LanguageSwitcher';
 
 beforeEach(async () => {
@@ -328,4 +328,23 @@ it('keeps both navigation selectors usable while the reader changes a pending ch
   await waitFor(() => expect(mobile.getAttribute('aria-busy')).toBe('false'));
   expect(getI18nInstance().t('greeting')).toBe('Hola');
   expect(document.activeElement).toBe(mobile);
+});
+
+it('skips queued translations after the reader switches languages', async () => {
+  registerTranslationKey('heading', 'News');
+  let release!: (response: Response) => void;
+  const first = new Promise<Response>(resolve => { release = resolve; });
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('{"translations":{}}'));
+  fetchMock.mockReturnValueOnce(first);
+  vi.stubGlobal('fetch', fetchMock);
+
+  requestLanguage('fr');
+  const active = syncLanguageTranslations('fr');
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  const queued = syncLanguageTranslations('fr');
+  requestLanguage('en');
+  release(new Response('{"translations":{"heading":"Actualités"}}'));
+  await Promise.all([active, queued]);
+
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

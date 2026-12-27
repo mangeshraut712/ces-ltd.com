@@ -67,7 +67,7 @@ async function fetchPendingTranslations(
 }
 
 async function syncLanguageTranslationsNow(lang: string, generation: number) {
-  if (lang === 'en') {
+  if (lang === 'en' || !isCurrentSync(generation, lang)) {
     return;
   }
 
