@@ -158,9 +158,10 @@ export default function Web3NFTMinter() {
           {sampleCertificates.map((cert) => (
             <motion.div
               key={cert.id}
-              className="bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden border border-white/20 cursor-pointer"
+              className={`relative bg-white/10 backdrop-blur-sm rounded-lg overflow-hidden border focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-white ${
+                selectedCertificate?.id === cert.id ? 'border-green-300 ring-2 ring-green-300' : 'border-white/20'
+              }`}
               whileHover={{ scale: 1.05 }}
-              onClick={() => setSelectedCertificate(cert)}
             >
               <div className="h-48 bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
                 <div className="text-white text-center">
@@ -169,7 +170,16 @@ export default function Web3NFTMinter() {
                 </div>
               </div>
               <div className="p-4">
-                <h4 className="text-white font-semibold mb-2">{cert.projectName}</h4>
+                <h4 className="text-white font-semibold mb-2">
+                  <button
+                    type="button"
+                    aria-pressed={selectedCertificate?.id === cert.id}
+                    onClick={() => setSelectedCertificate(cert)}
+                    className="cursor-pointer text-left after:absolute after:inset-0"
+                  >
+                    {cert.projectName}
+                  </button>
+                </h4>
                 <p className="text-gray-300 text-sm mb-2">{cert.description}</p>
                 <div className="flex justify-between text-xs text-gray-400">
                   <span>{cert.location}</span>
@@ -235,13 +245,15 @@ export default function Web3NFTMinter() {
         {/* Selected Certificate Details */}
         {selectedCertificate && (
           <motion.div
+            role="region"
+            aria-labelledby="certificate-project"
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="bg-white/10 backdrop-blur-sm rounded-lg p-6 border border-white/20 mb-6"
           >
             <div className="grid md:grid-cols-2 gap-6">
               <div>
-                <h4 className="text-2xl font-bold text-white mb-4">{selectedCertificate.projectName}</h4>
+                <h4 id="certificate-project" className="text-2xl font-bold text-white mb-4">{selectedCertificate.projectName}</h4>
 
                 <div className="space-y-3">
                   <div className="flex justify-between">
