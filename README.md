@@ -108,6 +108,8 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 - **GLTF/GLB Support** - Industry-standard 3D model formats
 
 ### **Web3 & Blockchain**
+
+In Innovation → Web3 NFTs, Tab to a sample project and press Enter or Space to select it. The selected card has a green outline and its details appear below the distribution chart. Viewing samples does not require a wallet.
 - **Wagmi v2** - Type-safe Ethereum interactions
 - **Viem v2.17.0** - Lightweight Ethereum client
 - **Ethers.js v6.15.0** - Comprehensive Ethereum utilities
