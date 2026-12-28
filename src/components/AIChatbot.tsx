@@ -34,6 +34,7 @@ export default function AIChatbot() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [modelUsed, setModelUsed] = useState<string | null>(null);
   const [responseSource, setResponseSource] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   const handleSendMessage = async (overrideText?: string) => {
@@ -51,7 +52,7 @@ export default function AIChatbot() {
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setInputValue('');
+    if (overrideText === undefined) setInputValue('');
     setIsTyping(true);
     setChatError(null);
     setSuggestions([]);
@@ -126,6 +127,7 @@ export default function AIChatbot() {
 
   const handleSuggestionClick = (suggestion: string) => {
     void handleSendMessage(suggestion);
+    inputRef.current?.focus({ preventScroll: true });
   };
 
   useEffect(() => {
@@ -184,10 +186,10 @@ export default function AIChatbot() {
             initial={{ opacity: 0, y: 20, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
-            className="fixed bottom-24 right-6 w-96 h-[500px] bg-white rounded-lg shadow-2xl z-50 flex flex-col"
+            className="fixed bottom-24 right-6 w-96 max-w-[calc(100vw-3rem)] h-[500px] max-h-[calc(100dvh-7rem)] bg-white rounded-lg shadow-2xl z-50 flex flex-col"
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-blue-600 to-green-600 text-white p-4 rounded-t-lg">
+            <div className="bg-gradient-to-r from-blue-600 to-green-600 text-white p-4 rounded-t-lg [@media(max-height:359px)]:sr-only">
               <h3 className="font-bold">
                 {t('chatbot.header.title', 'CES Ltd. AI Assistant')}
               </h3>
@@ -294,12 +296,13 @@ export default function AIChatbot() {
             <div className="p-4 border-t">
               <div className="flex space-x-2">
                 <input
+                  ref={inputRef}
                   type="text"
                   value={inputValue}
                   onChange={(e) => setInputValue(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder={t('chatbot.inputPlaceholder', 'Ask me anything...')}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <motion.button
                   whileHover={{ scale: 1.05 }}

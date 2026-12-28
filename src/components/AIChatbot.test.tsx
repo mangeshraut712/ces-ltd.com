@@ -16,7 +16,7 @@ afterEach(() => {
 
 function openChat() {
   HTMLElement.prototype.scrollIntoView = vi.fn();
-  const send = vi.fn(() => new Promise<Response>(() => {}));
+  const send = vi.fn<typeof fetch>(() => new Promise<Response>(() => {}));
   vi.stubGlobal('fetch', send);
   render(createElement(AIChatbot));
   fireEvent.click(screen.getByRole('button', { name: 'Open chat assistant' }));
@@ -41,4 +41,21 @@ it('keeps the next draft intact until the previous request finishes', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
   expect(send).toHaveBeenCalledTimes(1);
   expect(screen.getByDisplayValue('Second question')).toBe(input);
+});
+
+it('sends a suggestion without discarding or transmitting the next draft', async () => {
+  const { input, send } = openChat();
+  send.mockResolvedValueOnce(Response.json({ reply: 'First answer', suggestions: ['Show projects'] }));
+  fireEvent.keyDown(input, { key: 'Enter' });
+  fireEvent.change(input, { target: { value: 'Unfinished question' } });
+  const suggestion = await screen.findByRole('button', { name: 'Show projects' });
+  suggestion.focus();
+  fireEvent.click(suggestion);
+
+  expect(send).toHaveBeenCalledTimes(2);
+  const { messages } = JSON.parse(String(send.mock.calls[1][1]?.body));
+  expect(messages.at(-1)).toEqual({ role: 'user', content: 'Show projects' });
+  expect(messages).not.toContainEqual({ role: 'user', content: 'Unfinished question' });
+  expect(screen.getByDisplayValue('Unfinished question')).toBe(input);
+  expect(document.activeElement).toBe(input);
 });
