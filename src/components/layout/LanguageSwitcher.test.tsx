@@ -1,12 +1,12 @@
 import { createElement } from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import TranslationProvider from '@/context/TranslationProvider';
 import { clearLanguageCache, setCachedTranslation } from '@/i18n/cache';
 import { changeLanguage, getI18nInstance } from '@/i18n/config';
 import { clearTranslationRegistry, registerTranslationKey } from '@/i18n/registry';
-import { requestLanguage } from '@/i18n/sync';
+import { requestLanguage, syncLanguageTranslations } from '@/i18n/sync';
 import LanguageSwitcher from './LanguageSwitcher';
 
 beforeEach(async () => {
@@ -41,7 +41,8 @@ it('retranslates a cached key after its English source text changes', async () =
   const select = screen.getByRole('combobox') as HTMLSelectElement;
   fireEvent.change(select, { target: { value: 'fr' } });
 
-  await waitFor(() => expect(select.value).toBe('fr'));
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(select.value).toBe('fr');
   expect(fetchMock).toHaveBeenCalledTimes(1);
   const request = fetchMock.mock.calls[0]?.[1];
   expect(JSON.parse(String(request?.body))).toEqual({
@@ -67,7 +68,8 @@ it('installs cached translations for keys that are not registered yet', async ()
   const select = screen.getByRole('combobox') as HTMLSelectElement;
   fireEvent.change(select, { target: { value: 'fr' } });
 
-  await waitFor(() => expect(select.value).toBe('fr'));
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(select.value).toBe('fr');
   expect(fetchMock).not.toHaveBeenCalled();
   expect(getI18nInstance().t('greeting')).toBe('Bonjour');
   expect(getI18nInstance().t('chatbot.send')).toBe('Envoyer');
@@ -84,7 +86,8 @@ it('keeps a legacy cached translation when the refresh request fails', async () 
   const select = screen.getByRole('combobox') as HTMLSelectElement;
   fireEvent.change(select, { target: { value: 'fr' } });
 
-  await waitFor(() => expect(select.value).toBe('fr'));
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(select.value).toBe('fr');
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(getI18nInstance().t('greeting')).toBe('Bonjour');
 });
@@ -110,7 +113,8 @@ it('retranslates a late-registered key after its English source text changes', a
   const select = screen.getByRole('combobox') as HTMLSelectElement;
   fireEvent.change(select, { target: { value: 'fr' } });
 
-  await waitFor(() => expect(select.value).toBe('fr'));
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(select.value).toBe('fr');
   expect(getI18nInstance().t('chatbot.send')).toBe('Envoyer');
 
   registerTranslationKey('chatbot.send', 'Send message');
@@ -180,7 +184,8 @@ it('does not restore a previous language after a newer selection', async () => {
   render(createElement(TranslationProvider, null, createElement(LanguageSwitcher)));
   const select = screen.getByRole('combobox') as HTMLSelectElement;
   fireEvent.change(select, { target: { value: 'fr' } });
-  await waitFor(() => expect(select.value).toBe('fr'));
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(select.value).toBe('fr');
 
   registerTranslationKey('chatbot.send', 'Send');
   await waitFor(() => expect(releaseLate).toBeTypeOf('function'));
@@ -260,7 +265,8 @@ it('does not let a stalled earlier refresh block returning to that language', as
   await waitFor(() => expect(getI18nInstance().language).toBe('en'));
 
   fireEvent.change(select, { target: { value: 'fr' } });
-  await waitFor(() => expect(select.value).toBe('fr'));
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(select.value).toBe('fr');
   expect(select.disabled).toBe(false);
   expect(getI18nInstance().t('greeting')).toBe('Bonjour');
 
@@ -288,8 +294,57 @@ it('switches language using memory translations when persistent storage is block
   const select = screen.getByRole('combobox') as HTMLSelectElement;
   fireEvent.change(select, { target: { value: 'fr' } });
 
-  await waitFor(() => expect(select.value).toBe('fr'));
+  await waitFor(() => expect(getI18nInstance().language).toBe('fr'));
+  expect(select.value).toBe('fr');
   expect(select.disabled).toBe(false);
   expect(getI18nInstance().t('greeting')).toBe('Bonjour');
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it('keeps both navigation selectors usable while the reader changes a pending choice', async () => {
+  registerTranslationKey('greeting', 'Hello');
+  const requests: Array<(response: Response) => void> = [];
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => requests.push(resolve))));
+  render(createElement(TranslationProvider, null, createElement(LanguageSwitcher), createElement(LanguageSwitcher)));
+  const [desktop, mobile] = screen.getAllByRole('combobox') as HTMLSelectElement[];
+  desktop.focus();
+  fireEvent.change(desktop, { target: { value: 'fr' } });
+  await waitFor(() => expect(requests).toHaveLength(1));
+  expect(desktop.disabled).toBe(false);
+  expect(document.activeElement).toBe(desktop);
+  expect(mobile.value).toBe('fr');
+  expect(mobile.getAttribute('aria-busy')).toBe('true');
+
+  mobile.focus();
+  fireEvent.change(mobile, { target: { value: 'es' } });
+  await waitFor(() => expect(requests).toHaveLength(2));
+  await act(async () => {
+    requests[0](Response.json({ translations: { greeting: 'Bonjour' } }));
+  });
+  expect(desktop.value).toBe('es');
+  expect(desktop.getAttribute('aria-busy')).toBe('true');
+  expect(getI18nInstance().language).toBe('en');
+  requests[1](Response.json({ translations: { greeting: 'Hola' } }));
+  await waitFor(() => expect(mobile.getAttribute('aria-busy')).toBe('false'));
+  expect(getI18nInstance().t('greeting')).toBe('Hola');
+  expect(document.activeElement).toBe(mobile);
+});
+
+it('skips queued translations after the reader switches languages', async () => {
+  registerTranslationKey('heading', 'News');
+  let release!: (response: Response) => void;
+  const first = new Promise<Response>(resolve => { release = resolve; });
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response('{"translations":{}}'));
+  fetchMock.mockReturnValueOnce(first);
+  vi.stubGlobal('fetch', fetchMock);
+
+  requestLanguage('fr');
+  const active = syncLanguageTranslations('fr');
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+  const queued = syncLanguageTranslations('fr');
+  requestLanguage('en');
+  release(new Response('{"translations":{"heading":"Actualités"}}'));
+  await Promise.all([active, queued]);
+
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

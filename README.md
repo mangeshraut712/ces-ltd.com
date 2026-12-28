@@ -101,12 +101,15 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 - **Custom ML Algorithms** - Energy-specific forecasting models
 
 ### **3D Graphics**
+- **VR Preview** shows a simulated construction site. Its sample sensor readings and building details are available outside the canvas without downloading a 3D font. With WebGL 2 the VR toggle changes the camera view. Without it, a text description replaces the scene.
 - **Three.js R181** - Advanced 3D graphics engine
 - **React Three Fiber** - Declarative 3D rendering
 - **React Three Drei** - Production-ready 3D components
 - **GLTF/GLB Support** - Industry-standard 3D model formats
 
 ### **Web3 & Blockchain**
+
+In Innovation → Web3 NFTs, Tab to a sample project and press Enter or Space to select it. The selected card has a green outline and its details appear below the distribution chart. Viewing samples does not require a wallet.
 - **Wagmi v2** - Type-safe Ethereum interactions
 - **Viem v2.17.0** - Lightweight Ethereum client
 - **Ethers.js v6.15.0** - Comprehensive Ethereum utilities
@@ -316,7 +319,7 @@ UPSTASH_REDIS_REST_TOKEN=your_upstash_rest_token
 - `src/components/MarketIntelligenceCockpit.tsx`, `SustainabilityCommandCenter.tsx`, `GlobalProjectMap.tsx`: Each module consumes the innovation insights API to render live AI narratives.
 - `src/components/AdminPanel.tsx`: Administrative interface for content management and system configuration.
 - `src/context/DashboardSettingsContext.tsx`: Global dashboard configuration and settings management.
-- `src/hooks/useInnovationInsights.ts`: Custom hook for AI innovation data fetching and caching.
+- `src/hooks/useInnovationInsights.ts`: Shows insights only for the selected module and context. Refresh keeps the current summary visible for the same selection. Changing the selection hides it while the next request runs, even if that request fails. Sensor updates refresh the current IoT site without clearing its last summary.
 
 ### **Development Commands**
 ```bash
