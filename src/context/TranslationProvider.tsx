@@ -1,11 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { createContext, useEffect, useState } from 'react';
 import { I18nextProvider } from 'react-i18next';
 
 import { getI18nInstance } from '@/i18n/config';
 import { subscribeTranslationRegistry } from '@/i18n/registry';
 import { scheduleRegisteredTranslationSync } from '@/i18n/sync';
+
+// The desktop and mobile controls represent one choice, including during a request.
+export const LanguageSelection = createContext<{
+  pending: string | null;
+  setPending: (language: string | null) => void;
+}>({ pending: null, setPending: () => {} });
 
 interface TranslationProviderProps {
   children: React.ReactNode;
@@ -13,6 +19,7 @@ interface TranslationProviderProps {
 
 export default function TranslationProvider({ children }: TranslationProviderProps) {
   const i18n = getI18nInstance();
+  const [pending, setPending] = useState<string | null>(null);
   const [ready, setReady] = useState(() => i18n.isInitialized);
 
   useEffect(() => subscribeTranslationRegistry(scheduleRegisteredTranslationSync), []);
@@ -43,5 +50,11 @@ export default function TranslationProvider({ children }: TranslationProviderPro
     return null;
   }
 
-  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+  return (
+    <I18nextProvider i18n={i18n}>
+      <LanguageSelection.Provider value={{ pending, setPending }}>
+        {children}
+      </LanguageSelection.Provider>
+    </I18nextProvider>
+  );
 }
