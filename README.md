@@ -313,7 +313,7 @@ UPSTASH_REDIS_REST_TOKEN=your_upstash_rest_token
 - `src/components/MarketIntelligenceCockpit.tsx`, `SustainabilityCommandCenter.tsx`, `GlobalProjectMap.tsx`: Each module consumes the innovation insights API to render live AI narratives.
 - `src/components/AdminPanel.tsx`: Administrative interface for content management and system configuration.
 - `src/context/DashboardSettingsContext.tsx`: Global dashboard configuration and settings management.
-- `src/hooks/useInnovationInsights.ts`: Custom hook for AI innovation data fetching and caching.
+- `src/hooks/useInnovationInsights.ts`: Shows insights only for the selected module and context. Refresh keeps the current summary visible for the same selection. Changing the selection hides it while the next request runs, even if that request fails. Sensor updates refresh the current IoT site without clearing its last summary.
 
 ### **Development Commands**
 ```bash
