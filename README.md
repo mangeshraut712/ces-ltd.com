@@ -101,6 +101,7 @@ CES Ltd represents the pinnacle of energy industry innovation, orchestrating cut
 - **Custom ML Algorithms** - Energy-specific forecasting models
 
 ### **3D Graphics**
+- **VR Preview** shows a simulated construction site. Its sample sensor readings and building details are available outside the canvas without downloading a 3D font. With WebGL 2 the VR toggle changes the camera view. Without it, a text description replaces the scene.
 - **Three.js R181** - Advanced 3D graphics engine
 - **React Three Fiber** - Declarative 3D rendering
 - **React Three Drei** - Production-ready 3D components
