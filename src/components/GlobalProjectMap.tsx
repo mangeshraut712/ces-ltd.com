@@ -1,18 +1,22 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import type { Icon } from 'leaflet';
+import { icon } from 'leaflet';
+import { MapContainer, Marker, Popup, TileLayer } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import { withBasePath } from '@/lib/basePath';
 import { ResponsiveContainer, BarChart, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts';
 import { useInnovationInsights } from '@/hooks/useInnovationInsights';
 
-// Dynamically import Leaflet components to avoid SSR issues
-const MapContainer = dynamic(() => import('react-leaflet').then(mod => mod.MapContainer), { ssr: false });
-const TileLayer = dynamic(() => import('react-leaflet').then(mod => mod.TileLayer), { ssr: false });
-const Marker = dynamic(() => import('react-leaflet').then(mod => mod.Marker), { ssr: false });
-const Popup = dynamic(() => import('react-leaflet').then(mod => mod.Popup), { ssr: false });
+// Both entry points load this module client-side. Mount each popup with its pin
+// so the first keyboard activation never waits for another component chunk.
+const markerIcon = icon({
+  iconUrl: withBasePath('/project-pin.svg'),
+  iconSize: [26, 38],
+  iconAnchor: [13, 37],
+  popupAnchor: [0, -34],
+});
 
 interface Project {
   id: string;
@@ -235,7 +239,6 @@ const countriesOfOperation: CountryProfile[] = [
 
 function MapComponent() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const [markerIcon, setMarkerIcon] = useState<Icon | null>(null);
   const projectTypes = Array.from(new Set(projects.map(project => project.type)));
   const insightTarget = selectedProject ?? projects[0];
   const energyByTypeData = useMemo(
@@ -266,55 +269,6 @@ function MapComponent() {
     status: insightTarget?.status ?? 'in-progress',
     region: insightTarget?.location ?? 'Global reach',
   });
-
-  useEffect(() => {
-    let isMounted = true;
-
-    (async () => {
-      const L = await import('leaflet');
-      const icon = L.icon({
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-        iconSize: [25, 41],
-        iconAnchor: [12, 41],
-        popupAnchor: [1, -34],
-        shadowSize: [41, 41],
-      });
-
-      if (isMounted) {
-        setMarkerIcon(icon);
-      }
-    })();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  // const getMarkerIcon = (type: string, status: string) => {
-  //   let color = '#3B82F6'; // default blue
-  //   if (status === 'completed') color = '#10B981'; // green
-  //   else if (status === 'in-progress') color = '#F59E0B'; // yellow
-  //   else if (status === 'planning') color = '#EF4444'; // red
-
-  //   return `
-  //     <div style="
-  //       background-color: ${color};
-  //       width: 20px;
-  //       height: 20px;
-  //       border-radius: 50%;
-  //       border: 3px solid white;
-  //       box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-  //       display: flex;
-  //       align-items: center;
-  //       justify-content: center;
-  //       font-size: 10px;
-  //       color: white;
-  //       font-weight: bold;
-  //     ">${type.charAt(0).toUpperCase()}</div>
-  //   `;
-  // };
 
   return (
     <div className="w-full bg-gradient-to-b from-green-900 to-blue-900 rounded-lg overflow-hidden">
@@ -360,13 +314,19 @@ function MapComponent() {
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 />
-                {markerIcon && projects.map((project) => (
+                {projects.map((project) => (
                   <Marker
                     key={project.id}
                     position={project.coordinates}
                     icon={markerIcon}
+                    alt={project.name}
                     eventHandlers={{
-                      click: () => setSelectedProject(project),
+                      popupopen: () => setSelectedProject(project),
+                      keydown: ({ originalEvent, target }) => {
+                        if (originalEvent.key !== ' ') return;
+                        originalEvent.preventDefault();
+                        if (!originalEvent.repeat) target.openPopup();
+                      },
                     }}
                   >
                     <Popup>
@@ -579,12 +539,12 @@ function MapComponent() {
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-300">Started:</span>
-                    <span className="text-white">{new Date(selectedProject.startDate).toLocaleDateString()}</span>
+                    <span className="text-white">{new Date(selectedProject.startDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</span>
                   </div>
                   {selectedProject.completionDate && (
                     <div className="flex justify-between">
                       <span className="text-gray-300">Completed:</span>
-                      <span className="text-white">{new Date(selectedProject.completionDate).toLocaleDateString()}</span>
+                      <span className="text-white">{new Date(selectedProject.completionDate).toLocaleDateString(undefined, { timeZone: 'UTC' })}</span>
                     </div>
                   )}
                 </div>
