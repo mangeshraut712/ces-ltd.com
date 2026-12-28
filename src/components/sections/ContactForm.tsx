@@ -26,7 +26,7 @@ interface ContactFormState {
 interface ContactFormProps {
   contactForm: ContactFormState;
   setContactForm: React.Dispatch<React.SetStateAction<ContactFormState>>;
-  contactStatus: 'idle' | 'submitting' | 'success' | 'error';
+  contactStatus: 'idle' | 'submitting' | 'success' | 'edited' | 'error';
   contactError: string | null;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
@@ -264,6 +264,11 @@ export default function ContactForm({ contactForm, setContactForm, contactStatus
           {t('contact.form.responseSla', 'Global market strategists typically respond within one business day.')}
         </p>
 
+        {contactStatus === 'edited' && (
+          <p role="status" className="text-sm text-slate-700">
+            {t('contact.form.previousSuccess', 'Your earlier message was submitted. Your edits have not been sent.')}
+          </p>
+        )}
         {contactStatus === 'success' && (
           <p className="text-sm text-green-600">
             {t(

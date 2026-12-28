@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 
 import { globalOffices } from '@/lib/cesData';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
@@ -16,7 +16,7 @@ interface ContactFormState {
   message: string;
 }
 
-type ContactStatus = 'idle' | 'submitting' | 'success' | 'error';
+type ContactStatus = 'idle' | 'submitting' | 'success' | 'edited' | 'error';
 
 export default function ContactSection() {
   const { t } = useAppTranslation();
@@ -30,8 +30,15 @@ export default function ContactSection() {
   const [contactStatus, setContactStatus] = useState<ContactStatus>('idle');
   const [contactError, setContactError] = useState<string | null>(null);
 
+  const pending = useRef<{ latest: ContactFormState } | null>(null);
+
   const handleContactSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (pending.current) return;
+    const request = { latest: contactForm };
+    const hasEdits = () => (Object.keys(contactForm) as (keyof ContactFormState)[])
+      .some(field => request.latest[field] !== contactForm[field]);
+    pending.current = request;
     setContactStatus('submitting');
     setContactError(null);
 
@@ -45,6 +52,19 @@ export default function ContactSection() {
       });
 
       if (response.ok) {
+        const receipt = await response.json().catch(() => null);
+        if (receipt?.success !== true) {
+          setContactStatus('error');
+          setContactError(t(
+            'contact.form.unconfirmed',
+            'We could not confirm your submission. Your draft is still here.',
+          ));
+          return;
+        }
+        if (hasEdits()) {
+          setContactStatus('edited');
+          return;
+        }
         setContactStatus('success');
         setContactForm({
           name: '',
@@ -54,22 +74,19 @@ export default function ContactSection() {
           message: '',
         });
       } else {
-        setContactStatus('error');
-        setContactError(
-          t(
-            'contact.form.submitError',
-            'We could not send your message. Please try again later.',
-          ),
-        );
+        reportFailure('contact.form.submitError');
       }
     } catch {
+      reportFailure('contact.form.submitCatch');
+    } finally {
+      pending.current = null;
+    }
+
+    function reportFailure(key: string) {
       setContactStatus('error');
-      setContactError(
-        t(
-          'contact.form.submitCatch',
-          'We could not send your message. Please try again later.',
-        ),
-      );
+      setContactError(hasEdits()
+        ? t('contact.form.previousError', 'The earlier message could not be sent. Your edits are still here.')
+        : t(key, 'We could not send your message. Please try again later.'));
     }
   };
 
@@ -79,7 +96,17 @@ export default function ContactSection() {
         <div className="space-y-6">
           <ContactForm
             contactForm={contactForm}
-            setContactForm={setContactForm}
+            setContactForm={update => {
+              const request = pending.current;
+              if (request) {
+                request.latest = typeof update === 'function' ? update(request.latest) : update;
+                setContactForm(request.latest);
+                return;
+              }
+              setContactStatus('idle');
+              setContactError(null);
+              setContactForm(update);
+            }}
             contactStatus={contactStatus}
             contactError={contactError}
             onSubmit={handleContactSubmit}
